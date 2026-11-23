@@ -2850,3 +2850,39 @@ v2.2.1 打在交付终树;push origin main(含此前领先的 401)。
 三选项,需拍板);async cookie 架构差异(需先 A/B 测量);async 全量官方性能
 判词(待 loopback 稳定期补跑);PyPI Trusted Publisher、wsl.exe 解封(归属者
 外部待办)。
+
+### 8.40 处置记录(2026-11-24):Phase 408——onstart 11 个过判形状修复
+
+**起点**:§8.32 Phase 401 已把“证据冲突”定谳为假冲突,但明确**定谳≠修复**,
+扩 `INERT_HANDLER_PAIRS` 留独立判定语义轮 + 对照矩阵 + 全量门。本轮承接该
+唯一已量未修的检测精度缺口,不扩其它 handler、不改语料/预算/报告契约。
+
+**先量再修(同量具,树 `cb31b90`)**:新 `dev/phase408_onstart_shapes.py` 复用
+Phase 391 的 15 臂语料与同一 token,每臂独立 browser context(沿用 Phase 393
+oracle 修正),产品 verifier / sandbox judge / 真 Chromium dialog 三列独立。
+controls 不合格直接 ABORT 不写判词。修前
+`phase408_onstart_shapes_before_20261124.json`:**11 verifier-only / 0 live**,
+controls_valid=True、oracle page error 0;修后
+`phase408_onstart_shapes_after_20261124.json`:**verifier-only 0 / live 0**,
+11 个非控制形状全 inert / confirmed=False,browser_dialog 与 html_sha256
+逐臂不变,onerror 正对照 confirmed=True、onclick 激活语义保留。
+
+**修法边界**:`INERT_HANDLER_PAIRS` 由 Phase 389 的单个
+`("marquee","onstart")` 扩为实测 10 宿主 × onstart 的精确 pair。覆盖 11 形状
+的原因:`<div marquee onstart>` 的解析宿主是 div(游离 marquee 属性不造元素),
+手工 `dispatchEvent(new Event("start"))` 也落在 div 的 onstart 上,两者均由
+div pair 覆盖。**不是全局 handler 名黑名单**:custom-element/video/audio/
+details 等未测宿主保持 fallback,onerror/onclick 等其它事件不动;未测形状
+不因本轮获得 inert 判决。
+
+**守卫与变异**:`tests/test_phase408_onstart_pairs.py` 7 例(修前 exact-pair
+守卫红;修后全绿),锁 before/after 浏览器事实逐位一致、pair 集合与探针
+ELEMENTS AST 同源、未测宿主不扫入、其它 handler 不误伤、dispatch/游离属性
+形状走 div pair。`dev/phase408_mutations.py` **3/3**:删 div pair / 加未测
+custom-element pair / 把精确条件改成全局 `ev == "onstart"`,均 syntactically
+valid 且 baseline 绿→mutated 红→字节 sha256 还原绿。Phase 389/391/401 的旧
+“本轮不改”边界守卫同步更新为“历史决定已由 408 修复”,历史 artifact 与
+裁定原文保留不改。
+
+**门禁状态**:短行为/artifact 守卫与变异已绿;**full 194 双引擎 strict gate
+本轮完成后回填,未完成前不宣称通过、不拿 2.2.1 旧数字顶账**。

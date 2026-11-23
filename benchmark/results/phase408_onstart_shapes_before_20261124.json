@@ -1,0 +1,210 @@
+{
+  "phase": "408",
+  "snapshot": "before",
+  "tree": "cb31b90",
+  "meta": {
+    "generated": "2026-11-24 03:10:27",
+    "method": "Phase 391's exact 15-arm corpus; product verifier + sandbox judge + fresh-context real Chromium dialog",
+    "token": "xss_p408_xssv_p408",
+    "chromium": "148.0.7778.96",
+    "elements": [
+      "marquee",
+      "div",
+      "span",
+      "p",
+      "section",
+      "a",
+      "img",
+      "svg",
+      "table",
+      "input"
+    ],
+    "controls_valid": true
+  },
+  "summary": {
+    "arms": 15,
+    "controls_valid": true,
+    "oracle_page_errors": [],
+    "verifier_only": [
+      "<a onstart>",
+      "<div marquee onstart>",
+      "<div onstart + dispatch start>",
+      "<div onstart>",
+      "<img onstart>",
+      "<input onstart>",
+      "<p onstart>",
+      "<section onstart>",
+      "<span onstart>",
+      "<svg onstart>",
+      "<table onstart>"
+    ],
+    "live": []
+  },
+  "rows": [
+    {
+      "shape": "<marquee onstart>",
+      "html": "<!doctype html><html><body><marquee onstart=\"alert('xss_p408_xssv_p408')\">x</marquee></body></html>",
+      "html_sha256": "9f043feb905c7904",
+      "verifier_confirmed": false,
+      "verifier_detail": "sandbox: every token-bearing sink is inert: marquee[onstart] marquee.onstart is measured no-exec in Chromium: the legacy marquee start event is never dispatched",
+      "sandbox_state": "inert",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<div onstart>",
+      "html": "<!doctype html><html><body><div onstart=\"alert('xss_p408_xssv_p408')\">x</div></body></html>",
+      "html_sha256": "82b50ab13beae2c0",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<span onstart>",
+      "html": "<!doctype html><html><body><span onstart=\"alert('xss_p408_xssv_p408')\">x</span></body></html>",
+      "html_sha256": "72ff85601fb8e307",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<p onstart>",
+      "html": "<!doctype html><html><body><p onstart=\"alert('xss_p408_xssv_p408')\">x</p></body></html>",
+      "html_sha256": "35e15120533bcd6f",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<section onstart>",
+      "html": "<!doctype html><html><body><section onstart=\"alert('xss_p408_xssv_p408')\">x</section></body></html>",
+      "html_sha256": "44c79a96f92bbcc8",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<a onstart>",
+      "html": "<!doctype html><html><body><a onstart=\"alert('xss_p408_xssv_p408')\">x</a></body></html>",
+      "html_sha256": "f1133a7c1b3ccf3f",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<img onstart>",
+      "html": "<!doctype html><html><body><img onstart=\"alert('xss_p408_xssv_p408')\">x</body></html>",
+      "html_sha256": "ab2a778640614942",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<svg onstart>",
+      "html": "<!doctype html><html><body><svg onstart=\"alert('xss_p408_xssv_p408')\">x</svg></body></html>",
+      "html_sha256": "6104748501f62acc",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "unknown",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<table onstart>",
+      "html": "<!doctype html><html><body><table onstart=\"alert('xss_p408_xssv_p408')\">x</table></body></html>",
+      "html_sha256": "151dbd5d58841830",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<input onstart>",
+      "html": "<!doctype html><html><body><input onstart=\"alert('xss_p408_xssv_p408')\">x</body></html>",
+      "html_sha256": "48d32470b6ba28c8",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<div marquee onstart>",
+      "html": "<!doctype html><html><body><div marquee onstart=\"alert('xss_p408_xssv_p408')\">x</div></body></html>",
+      "html_sha256": "290bbc3e5c3dad61",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<div onstart + dispatch start>",
+      "html": "<!doctype html><html><body><div id=\"t\" onstart=\"alert('xss_p408_xssv_p408')\">x</div><script>document.getElementById(\"t\").dispatchEvent(new Event(\"start\"));</script></body></html>",
+      "html_sha256": "0cf18021d01650f7",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onstart handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "<marquee onstart + start()>",
+      "html": "<!doctype html><html><body><marquee id=\"t\" onstart=\"alert('xss_p408_xssv_p408')\">x</marquee><script>document.getElementById(\"t\").start();</script></body></html>",
+      "html_sha256": "a2ad5cf921481bf2",
+      "verifier_confirmed": false,
+      "verifier_detail": "sandbox: every token-bearing sink is inert: marquee[onstart] marquee.onstart is measured no-exec in Chromium: the legacy marquee start event is never dispatched",
+      "sandbox_state": "inert",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    },
+    {
+      "shape": "control_positive_onerror",
+      "html": "<!doctype html><html><body><img src=x onerror=\"alert('xss_p408_xssv_p408')\"></body></html>",
+      "html_sha256": "6ddd2ec3c4b596cc",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onerror handler",
+      "sandbox_state": "live",
+      "browser_dialog": true,
+      "dialog_message": "xss_p408_xssv_p408",
+      "page_errors": []
+    },
+    {
+      "shape": "control_negative_onclick",
+      "html": "<!doctype html><html><body><div onclick=\"alert('xss_p408_xssv_p408')\">x</div></body></html>",
+      "html_sha256": "342d586f7d96c6d6",
+      "verifier_confirmed": true,
+      "verifier_detail": "token reflected in onclick handler",
+      "sandbox_state": "live",
+      "browser_dialog": false,
+      "dialog_message": "",
+      "page_errors": []
+    }
+  ]
+}

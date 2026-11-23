@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Phase 391: pin the onstart shape fact table AND the decision not to act.
+"""Phase 391: pin the historical fact table and Phase 408's later repair.
 
 The fact table says: in bare HTML, Chromium 148 does not execute ``onstart``
-on ANY measured element (including Phase 362's ``<div marquee onstart>``),
-even when a ``start`` event is dispatched by hand.  That is NOT a repair
-order.  Phase 362's "live" evidence came from the XSSMaze level5 page, a
-different oracle with its own scripts and scoring.  Until that conflict is
-adjudicated in the real page, Phase 389's narrow pair stays exactly as it
-is.  These guards make both halves of that decision explicit.
+on ANY measured element (including Phase 362's ``<div marquee onstart>`),
+even when a ``start`` event is dispatched by hand.  Phase 391 deliberately
+left the product unchanged while the apparent XSSMaze conflict was open.
+Phase 401 adjudicated that conflict as false; Phase 408 then repaired all
+eleven shapes.  This file keeps the original measurements immutable while
+allowing the new product contract in `test_phase408_onstart_pairs.py`.
 """
 from __future__ import annotations
 
@@ -94,21 +94,21 @@ def test_shapes_come_from_the_probe_scripts_own_corpus():
         assert f"<{el} onstart>" in rows, el
 
 
-def test_this_round_did_not_change_the_product_verdict():
-    """The measured conflict is NOT settled; Phase 389's boundary survives."""
-    assert S.INERT_HANDLER_PAIRS == frozenset({("marquee", "onstart")}), (
-        "the inert pair changed without an XSSMaze level5 browser remeasure")
+def test_phase391_boundary_was_historical_and_phase408_closed_it():
+    """The old narrow pair was a dated decision, not a permanent exemption."""
+    assert S.INERT_HANDLER_PAIRS != frozenset({("marquee", "onstart")})
     html = ("<!doctype html><html><body>"
             f"<div marquee onstart=\"alert('{_TOKEN}')\">x</div>"
             "</body></html>")
     v = V.verify_semantic(html, _TOKEN, _HEADERS)
-    assert v["confirmed"] is True, v
-    assert "8.22" in _OPT.read_text(encoding="utf-8")
+    assert v["confirmed"] is False, v
+    assert "Phase 408" in _CHANGELOG.read_text(encoding="utf-8")
 
 
-def test_documents_record_the_open_conflict():
+def test_documents_keep_the_historical_conflict_and_its_resolution():
     opt = _OPT.read_text(encoding="utf-8")
     changelog = _CHANGELOG.read_text(encoding="utf-8")
-    assert "Phase 391" in opt and "Phase 391" in changelog
+    assert "Phase 391" in opt and "Phase 401" in opt
     assert "XSSMaze" in opt and "证据冲突未定谳" in opt, (
-        "the documents must say the conflict is OPEN, not claim a fix")
+        "the historical conflict record must remain; Phase 408 closes it later")
+    assert "Phase 408" in changelog

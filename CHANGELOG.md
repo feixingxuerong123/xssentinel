@@ -16,6 +16,32 @@
 
 ## [Unreleased]
 
+### Fixed(2026-11-24,Phase 408):onstart 11 个 verifier-only 过判形状归零
+
+承接 Phase 391 的测量与 Phase 401 的定谳:XSSMaze level5 真页面是纯静态
+`<div #{query}>`,Phase 362 的 marquee/onstart finding 是
+`browser-unavailable` 未验证反射,不存在“靶场说 live”的反证。Phase 408 在
+2.2.1 终树 `cb31b90` 用**同一 15 臂语料**复测(每臂独立 Chromium context):
+
+- 修前:**11 verifier-only / 0 live**,controls_valid=True、oracle page error 0;
+- 修后:**verifier-only 0 / live 0**,11 个非控制形状全部 `sandbox=inert` /
+  verifier confirmed=False,浏览器事实逐臂不变;onerror 正对照仍 confirmed、
+  onclick 激活语义保留。
+
+**修法**:`INERT_HANDLER_PAIRS` 从 Phase 389 的单个
+`("marquee","onstart")` 扩为实测 10 个宿主 × onstart 的精确 pair(覆盖 11 个
+形状,因为 `<div marquee onstart>` 与手工 dispatch start 的解析宿主都是 div)。
+**不做全局 handler 黑名单**:custom-element/video/audio/details 等未测宿主
+及其它事件保持原 fallback。`<marquee onstart>` 旧修复与全部 8 个 live
+primitive 保留。
+
+**验收(短守卫与反证)**:新守卫 7 例;同量具 before/after 事实表
+`phase408_onstart_shapes_{before,after}_20261124.json`;变异
+`dev/phase408_mutations.py` **3/3**(删 div pair / 扫入未测宿主 / 改全局
+onstart 黑名单,baseline 绿→mutated 红→字节还原绿)。Phase 389/391/401
+旧守卫同步改为“历史边界已由 408 修复”,历史 artifact 与裁定原文不改。
+**全量双引擎门本轮完成后回填,不拿旧门禁顶账。**
+
 ## [2.2.1] - 2026-11-23
 
 

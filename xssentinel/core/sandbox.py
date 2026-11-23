@@ -251,18 +251,32 @@ LOADABLE_RESOURCE_SCHEMES = frozenset({
 _EXPLICIT_SCHEME_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
 
 
-#: (element, handler) pairs measured NOT to execute in Chromium 148
-#: (Phase 389, 2026-11-13).  ``<marquee onstart=...>`` is a legacy IE
-#: behaviour: Chromium never dispatches the marquee ``start`` event, on parse
-#: or on a trusted click.  Evidence:
-#: benchmark/results/phase388_primitive_matrix_20261113.json -- 72 arms,
-#: 8 of the 9 polyglot executors fire in a real browser, this one never does
-#: while the engine verifier confirmed it (a verifier-only false positive).
-#: Deliberately a PAIR, not a handler-name blacklist: Phase 362 measured
-#: ``onstart`` as a live ATTRIBUTE on XSSMaze eventhandler/level5, where
-#: angle-bracket stripping leaves the handler on the host element rather
-#: than on a <marquee>.  A global ban would delete that real detection.
-INERT_HANDLER_PAIRS = frozenset({("marquee", "onstart")})
+#: (element, handler) pairs measured NOT to execute in Chromium 148.
+#: Phase 389 established ("marquee", "onstart") from its 72-arm primitive
+#: matrix.  Phase 391 then measured the other nine hosts; Phase 401 proved the
+#: supposed XSSMaze counter-evidence was an unverified reflection, not browser
+#: execution.  Phase 408 remeasured the exact same corpus with fresh browser
+#: contexts: all eleven verifier-only shapes stayed inert, controls valid, no
+#: oracle page errors.  Evidence:
+#: benchmark/results/phase408_onstart_shapes_{before,after}_20261124.json.
+#:
+#: Deliberately exact pairs, NOT a handler-name blacklist: only the measured
+#: hosts enter this set.  An unmeasured custom element or another event keeps
+#: the existing fallback, and real handlers such as onerror/onclick are not
+#: touched.  In particular, `<div marquee onstart>` is inert because its parsed
+#: host is a div -- the stray `marquee` attribute does not make it a <marquee>.
+INERT_HANDLER_PAIRS = frozenset({
+    ("marquee", "onstart"),
+    ("div", "onstart"),
+    ("span", "onstart"),
+    ("p", "onstart"),
+    ("section", "onstart"),
+    ("a", "onstart"),
+    ("img", "onstart"),
+    ("svg", "onstart"),
+    ("table", "onstart"),
+    ("input", "onstart"),
+})
 
 
 #: SMIL timing events.  These were listed as auto-firing on `{'*'}` while
@@ -549,11 +563,14 @@ def _handler_state(el: Node, attr: str, sink: str = "parser",
     name = el.name.lower()
     # Measured no-exec pairs are settled FIRST: the generic tail below calls
     # any unrecognised handler "activation" (one click away), which is exactly
-    # the over-claim this pair disproves.  "inert" lets the Phase 169 veto
-    # retract the verifier's event_handler confirmation for this shape.
+    # the over-claim these pairs disprove.  "inert" lets the Phase 169 veto
+    # retract the verifier's event_handler confirmation for these shapes.
+    # Phase 408: Chromium does not expose `onstart` as an executable handler on
+    # the measured hosts, even when a synthetic `start` event is dispatched.
     if (name, ev) in INERT_HANDLER_PAIRS:
         return "inert", (f"{name}.{ev} is measured no-exec in Chromium: "
-                         "the legacy marquee start event is never dispatched")
+                         "onstart is not an executing handler on this host "
+                         "(Phase 408 fresh-context oracle)")
     # SMIL and CSS-animation events gate on the element and its own attributes,
     # not on the namespace, so they are settled before the foreign check --
     # `<animate>` is always in the SVG namespace, and the old blanket "not

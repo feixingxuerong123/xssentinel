@@ -74,18 +74,22 @@ def test_eight_live_primitives_stay_confirmed():
         P._EXEC_PRIMITIVES = saved
 
 
-def test_phase362_attribute_shape_is_not_banned():
-    """Angle-bracket stripping leaves onstart on the HOST element, not on a
-    <marquee>; Phase 362 measured that as live.  A name blacklist would kill
-    it, so the rule must be an (element, attribute) pair."""
+def test_phase389_narrow_pair_was_later_expanded_by_phase408():
+    """Phase 389 intentionally fixed ONE pair.  Phase 401 then disproved the
+    supposed live `<div marquee onstart>` counter-example; Phase 408 measured
+    and closed it with the rest of the exact onstart corpus."""
     v = _verify("<!doctype html><html><body>"
                 f"<div marquee onstart=\"alert('{TOKEN}')\">x</div>"
                 "</body></html>")
-    assert v["confirmed"] is True, v
+    assert v["confirmed"] is False, v
+    assert v["sandbox_state"] == "inert", v
 
 
-def test_rule_is_a_pair_and_lives_in_handler_state():
-    assert S.INERT_HANDLER_PAIRS == frozenset({("marquee", "onstart")})
+def test_rule_is_an_exact_pair_and_lives_in_handler_state():
+    assert ("marquee", "onstart") in S.INERT_HANDLER_PAIRS
+    assert len(S.INERT_HANDLER_PAIRS) == 10, (
+        "Phase 408's ten measured hosts must stay pinned; see its guard")
+    assert all(event == "onstart" for _element, event in S.INERT_HANDLER_PAIRS)
     src = _SANDBOX.read_text(encoding="utf-8")
     fn = next(n for n in ast.parse(src).body
               if isinstance(n, ast.FunctionDef)

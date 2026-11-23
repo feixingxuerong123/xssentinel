@@ -19,9 +19,10 @@ unchanged since c7a0a83) and adjudicated with a VALID interaction oracle:
      negative control inert, all onstart shapes inert while verifier still
      confirms.  controls_valid=True.
 
-This guard pins the adjudication WITHOUT changing the product verdict:
-INERT_HANDLER_PAIRS and Phase 389's `<div marquee onstart>` boundary stay
-exactly as-is (expanding the pair is a separate, full-192 round).
+This guard pins the adjudication and the separate Phase 408 repair.  The
+historical source/evidence facts remain immutable; the old "did not change
+product verdict" test was a dated Phase 401 boundary, superseded only after
+Phase 408 remeasured the exact corpus and ran its full gates.
 """
 from __future__ import annotations
 
@@ -95,13 +96,15 @@ def test_onstart_shapes_inert_in_browser_but_confirmed_by_verifier():
         assert rows[case]["verifier_confirmed"] is True, case
 
 
-def test_this_round_did_not_change_product_verdict():
-    """Adjudication != repair: Phase 389's narrow pair is untouched."""
-    assert S.INERT_HANDLER_PAIRS == frozenset({("marquee", "onstart")})
+def test_phase408_closed_the_adjudicated_overclaims():
+    """The conflict is settled; the eleven measured shapes now veto."""
+    assert ("div", "onstart") in S.INERT_HANDLER_PAIRS
     html = ("<!doctype html><html><body>"
             f"<div marquee onstart=\"alert('{_TOKEN}')\">x</div>"
             "</body></html>")
     v = V.verify_semantic(html, _TOKEN, _HEADERS)
-    assert v["confirmed"] is True, v
+    assert v["confirmed"] is False, v
+    assert v["sandbox_state"] == "inert", v
     assert "8.32" in _OPT.read_text(encoding="utf-8"), (
-        "the adjudication record must be in OPTIMIZATION section 8.32")
+        "the historical adjudication record must remain in section 8.32")
+    assert "Phase 408" in _OPT.read_text(encoding="utf-8")
