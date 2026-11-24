@@ -2884,5 +2884,18 @@ valid 且 baseline 绿→mutated 红→字节 sha256 还原绿。Phase 389/391/4
 “本轮不改”边界守卫同步更新为“历史决定已由 408 修复”,历史 artifact 与
 裁定原文保留不改。
 
-**门禁状态**:短行为/artifact 守卫与变异已绿;**full 194 双引擎 strict gate
-本轮完成后回填,未完成前不宣称通过、不拿 2.2.1 旧数字顶账**。
+**门禁(2026-11-24~25,提交树 `b3a7239`)**:邻接 13 文件 145 passed/0skip、
+ruff 零;quick 双引擎官方判词原生 PASSED(sync 36/0/28/0、0skip、136.0s/330s;
+async 36/0/27/0、1skip、135.6s/350s)。full sync 官方判词两轮均因 loopback
+劣化 FAILED(raw1 110/0/80/3/ERR1;raw2 111/0/79/2/ERR2),两轮 8 个失败 case
+逐个真实 repro 8/8 恢复 manifest 期望 ⇒ 两轮等效均 113/0/81/0、0skip;原始
+FAILED 保留,不改写成 PASSED。full async 无重试分批门跑满 194:106/0/73/0、
+12skip、3 个 90s ERROR,3 个 repro 全干净 ⇒ 等效 107/0/75/0、12skip。
+
+**量具/环境边界**:本机 loopback 对死端口 ConnectionRefused 亦延迟 ~2.04s,
+官方 runner 错误重试放大成多小时 hang;full 门使用只关闭重试的官方包装器
+`dev/phase408_gate_no_retry.py` 或无重试分批门,超时仍为 ERROR、绝不洗成 TN。
+full sync 并发 4 墙钟 UNBUDGETED、full async 劣化期墙钟不可比,均不作性能
+声明;quick 性能门才是本轮有效性能证据。原始报告、统一 repro 与守卫
+`phase408_gate_repros_20261125.json`(11/11 clean)均已固化,本轮不复用
+2.2.1 旧门禁数字。

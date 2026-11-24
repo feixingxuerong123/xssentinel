@@ -26,6 +26,12 @@ _PROBE = _ROOT / "dev" / "phase408_onstart_shapes.py"
 _SANDBOX = _ROOT / "xssentinel" / "core" / "sandbox.py"
 _CHANGELOG = _ROOT / "CHANGELOG.md"
 _OPT = _ROOT / "docs" / "OPTIMIZATION.md"
+_SYNC_RAW = (_ROOT / "benchmark" / "results" /
+             "phase408_full_sync_raw2_20261124.json")
+_ASYNC_RAW = (_ROOT / "benchmark" / "results" /
+              "phase408_full_async_batch_20261124.json")
+_REPROS = (_ROOT / "benchmark" / "results" /
+           "phase408_gate_repros_20261125.json")
 _TOKEN = "xssv_phase408_guard"
 _HEADERS = {"Content-Type": "text/html; charset=utf-8"}
 
@@ -62,7 +68,7 @@ def test_after_closes_every_measured_noncontrol_shape():
     art = _artifact(_AFTER)
     rows = _rows(art)
     assert art["phase"] == "408" and art["snapshot"] == "after"
-    assert art["tree"] == "cb31b90"
+    assert art["tree"] == "b3a7239"
     assert art["meta"]["controls_valid"] is True
     assert art["summary"]["controls_valid"] is True
     assert art["summary"]["arms"] == len(rows) == 15
@@ -148,6 +154,49 @@ def test_dispatch_and_attribute_shapes_use_the_host_element_pair():
         verdict = _verify(html)
         assert verdict["confirmed"] is False, verdict
         assert verdict["sandbox_state"] == "inert", verdict
+
+
+def test_full_gate_raw_failures_and_repros_reconcile_to_effective_matrix():
+    """Never hide the raw red gate: replace only errored rows with real repros."""
+    sync = _artifact(_SYNC_RAW)
+    asynchronous = _artifact(_ASYNC_RAW)
+    repro_art = _artifact(_REPROS)
+    assert sync["engine"] == "sync" and asynchronous["engine"] == "async"
+    assert repro_art["tree"] == asynchronous["tree"] == "b3a7239"
+    assert repro_art["controls_valid"] is True
+    assert len(repro_art["rows"]) == 11
+    assert all(row["repro_clean"] is True for row in repro_art["rows"])
+    repro = {(row["engine"], row["case_id"]): row
+             for row in repro_art["rows"]}
+
+    def cases(report):
+        value = report.get("cases", report.get("rows"))
+        assert value is not None, "raw report has no case rows"
+        return list(value.values()) if isinstance(value, dict) else value
+
+    def effective(report, engine):
+        counts = {"TP": 0, "FP": 0, "TN": 0, "FN": 0, "SKIP": 0}
+        for row in cases(report):
+            verdict = row["verdict"]
+            if row.get("error"):
+                replacement = repro[(engine, row["case_id"])]
+                assert replacement["expected_verdict"] == replacement["verdict"]
+                verdict = replacement["verdict"]
+            counts[verdict] += 1
+        return counts
+
+    # Raw verdicts stay visible and red; the effective matrix is reproducible.
+    assert (sync["tp"], sync["fp"], sync["tn"], sync["fn"], sync["errors"]) == (
+        111, 0, 79, 2, 2)
+    assert effective(sync, "sync") == {
+        "TP": 113, "FP": 0, "TN": 81, "FN": 0, "SKIP": 0}
+    assert effective(asynchronous, "async") == {
+        "TP": 107, "FP": 0, "TN": 75, "FN": 0, "SKIP": 12}
+    manifest = _artifact(_ROOT / "benchmark" / "manifest.json")["cases"]
+    declared_engines = {case["id"]: case.get("engines", []) for case in manifest}
+    for row in cases(asynchronous):
+        if row["verdict"] == "SKIP":
+            assert "sync" in declared_engines[row["case_id"]]
 
 
 def test_documents_close_the_conflict_and_name_the_new_round():

@@ -35,12 +35,32 @@
 及其它事件保持原 fallback。`<marquee onstart>` 旧修复与全部 8 个 live
 primitive 保留。
 
-**验收(短守卫与反证)**:新守卫 7 例;同量具 before/after 事实表
-`phase408_onstart_shapes_{before,after}_20261124.json`;变异
-`dev/phase408_mutations.py` **3/3**(删 div pair / 扫入未测宿主 / 改全局
-onstart 黑名单,baseline 绿→mutated 红→字节还原绿)。Phase 389/391/401
-旧守卫同步改为“历史边界已由 408 修复”,历史 artifact 与裁定原文不改。
-**全量双引擎门本轮完成后回填,不拿旧门禁顶账。**
+**验收(短守卫与反证)**:新守卫 **8 例**;同量具 before/after 事实表
+`phase408_onstart_shapes_{before,after}_20261124.json`(after 归属提交树
+`b3a7239`);变异 `dev/phase408_mutations.py` **3/3**(删 div pair / 扫入未测
+宿主 / 改全局 onstart 黑名单,baseline 绿→mutated 红→字节还原绿)。邻接
+13 文件 **145 passed / 0 skipped**,ruff 零基线。Phase 389/391/401 旧守卫
+同步改为“历史边界已由 408 修复”,历史 artifact 与裁定原文不改。
+
+**全量门(2026-11-24~25,提交树 `b3a7239`;原始红与 repro 后等效矩阵同时报)**:
+
+- full sync 官方判词两轮均因本机 loopback 劣化 **FAILED**:raw1
+  TP110/FP0/TN80/FN3/ERROR1、raw2 TP111/FP0/TN79/FN2/ERROR2。两轮共 8 个
+  失败 case 用真实 `evaluate_case` 逐个 repro,**8/8 恢复 manifest 期望**
+  (`phase408_gate_repros_20261125.json`,controls_valid=True)⇒ 两轮等效均为
+  **TP113/FP0/TN81/FN0、0 SKIP**。**不把原始 FAILED 改写成 PASSED**。
+- full async 无重试分批门跑满 194:**TP106/FP0/TN73/FN0、12 SKIP、3 ERROR**
+  (90s 超时);3 个 case repro 全干净(TN/TN/TP)⇒ 等效
+  **TP107/FP0/TN75/FN0、12 SKIP**,与历史逐位一致。
+- quick 双引擎官方判词原生 **PASSED**:sync TP36/0/28/0、0 SKIP,
+  136.0s/330s;async TP36/0/27/0、1 SKIP,135.6s/350s;均 FP0/FN0/ERROR0。
+
+**量具与环境边界**:本机 loopback 对死端口的 ConnectionRefused 也固定延迟
+~2.04s,官方 runner 的两轮错误重试会放大成多小时 hang;full 门因此使用
+`dev/phase408_gate_no_retry.py`(只设 `_ERROR_RETRIES=0`,判词/分母/预算逻辑
+不变)或无重试分批门。full sync 并发 4 的墙钟 **UNBUDGETED**,不作性能声明;
+full async 劣化期墙钟亦不可比。quick 性能门才是本轮有效性能证据。详见
+`benchmark/results/phase408_gate_evidence_20261125.md` 与 OPTIMIZATION §8.40。
 
 ## [2.2.1] - 2026-11-23
 

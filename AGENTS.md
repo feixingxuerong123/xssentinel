@@ -14,7 +14,7 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 | README 历史 Phase 叙事(基线演化、缺陷家族、自我纠正;2026-11-01 蒸馏出库) | `docs/archive/README_phase_log_to_20261101.md` |
 | Phase 350–357 轮次报告(345 之后的逐轮实测数字与归因) | `benchmark/results/round2..round5_*_20261103.md`、`zap_unavailable_20261103.md`;Phase 357 证据见 `benchmark/results/benchmark_full_{sync,async}_20261104.json`、`bwapp_matrix_pre_fix_20261103.md` 与提交 `f80af43` |
 | Phase 364–371 轮次报告(2026-11-07~08) | `benchmark/results/*_20261107.md`、`*_20261108.md`;外部效度证据分级与不可比项见 `external_validity_20261108.md` |
-| Phase 400–407 轮次记录(2026-11-17~21)与 2.2.1 交付收口 | `docs/OPTIMIZATION.md` §8.31–8.39、CHANGELOG `[2.2.0]`/`[2.2.1]`、`benchmark/results/*2026111{7,8,9}*`/`*2026112{0,1}*`、`docs/PHASE400_HANDOFF_20261118.md` |
+| Phase 400–408 轮次记录(2026-11-17~25)与 2.2.1 交付收口 | `docs/OPTIMIZATION.md` §8.31–8.40、CHANGELOG `[Unreleased]`/`[2.2.0]`/`[2.2.1]`、`benchmark/results/*2026111{7,8,9}*`/`*2026112{0,1,4,5}*`、`docs/PHASE400_HANDOFF_20261118.md` |
 | 开发约定 / 回归靶场 / 架构约定 | `CONTRIBUTING.md` |
 | 门禁体系如何运作 / Mixin 隐式契约 | `docs/ARCHITECTURE.md` |
 | 优化 backlog(含明确不做清单) | `docs/OPTIMIZATION.md` |
@@ -55,7 +55,18 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 - 新增检测层必须**同时**注册 `coverage.LAYERS` 与 `layer_coverage` 矩阵(Phase 187/192 两次被门禁抓到的同一课)。
 
-## 当前状态(2026-11-23)
+## 当前状态(2026-11-25)
+
+- **[Unreleased] / Phase 408(2026-11-24~25,onstart 11 个过判形状归零)**:
+  承接 401 定谳,同一 15 臂语料在提交树 `b3a7239` 复测:修前 11 verifier-only、
+  修后 0,controls_valid=True、oracle error 0。`INERT_HANDLER_PAIRS` 由单个
+  marquee pair 扩为实测 10 宿主 × onstart 精确 pair;不做全局黑名单,未测宿主
+  与其它 handler 不动。守卫 8 + 变异 3/3 + 邻接 145p/0skip。full sync 原始
+  两轮因 loopback 劣化 FAILED,8 个失败 case repro 8/8 clean ⇒ 等效
+  113/0/81/0;full async 106/0/73/0 + 3 超时 repro clean ⇒ 等效 107/0/75/0、
+  12 SKIP。quick 双引擎原生 PASSED(性能 136.0s/330s、135.6s/350s)。
+  **原始红与 repro 等效同时报,不宣称 full 原生 PASSED;full 性能 UNBUDGETED/
+  劣化期不可比**。证据 `phase408_gate_evidence_20261125.md`,§8.40。
 
 - **[2.2.1] / 交付收口轮(2026-11-23)**:把悬在未提交树上的 Phase 400–407
   (11-17~21)按依赖闭包拆分入库,定版 **patch 2.2.1**(全部为缺陷修复/测量
@@ -122,11 +133,12 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
   缓存**写**条件漏 `not headers`(读条件有)⇒ canary 被弹回登录页时把
   LOGIN 写进裸 URL LRU,之后所有默认裸 GET 静默读脏页。修源头一处保护
   所有读者(396 读者侧修复保留作纵深);仅 sync(async 无此 LRU)。§8.31。
-- **开放项(2026-11-23)**:① onstart 其余 11 形状判定修复(已量未修,
-  独立轮);② 默认模式是否开浏览器自证(handoff §6 P1,**需拍板**);
-  ③ `trusted_types_no_policy` 算不算 finding(§8.35 三选项,**需拍板**,
-  改报告契约连带 benchmark 分母);④ async cookie 架构差异(需先 A/B 测量);
+- **开放项(2026-11-25)**:① 默认模式是否开浏览器自证(handoff §6 P1,
+  **需拍板**);② `trusted_types_no_policy` 算不算 finding(§8.35 三选项,
+  **需拍板**,改报告契约连带 benchmark 分母);③ async cookie 架构差异
+  (需先 A/B 测量);④ async 全量官方性能判词(待 loopback 稳定期补跑);
   ⑤ PyPI Trusted Publisher、wsl.exe 解封(XSSMaze 复测前提)——归属者外部待办。
+  onstart 11 形状已于 Phase 408 修复,不再是开放项。
 - **[2.2.0] / Phase 399(2026-11-17,REST `dom_engine` 值域校验——BREAKING)**:
   闭合 §8.28/§8.29 连续两轮记下的「REST 对 `dom_engine` 无值域校验,
   `bogus` 202 直通并静默构造真 Chromium」(与 397「off 被忽略」同族)。
