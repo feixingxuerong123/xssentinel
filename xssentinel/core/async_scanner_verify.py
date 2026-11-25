@@ -30,17 +30,29 @@ class AsyncHeadlessVerifyMixin:
         h.update(dict(getattr(self, "auth_headers", None) or {}))
         return h
 
-    def _verify_cookies(self) -> dict:
-        """Same session identity as _verify_headers, but for cookies:
-        operator cookies plus the cookies established by form login.
-        Without this the browser replay hits the login wall instead of the
-        authed page the HTTP probe confirmed (Phase 400)."""
+    def _verify_cookies(self, url: str | None = None) -> dict:
+        """Identity the headless replay should carry.
+
+        Operator cookies and the CLI form-login snapshot are the baseline.
+        Phase 409: the target may establish or rotate a cookie DURING the scan;
+        sync reads its live requests jar, and async must do the same rather
+        than replaying against a stale/anonymous browser context.  The live
+        aiohttp jar is filtered for the finding URL, so cookies for another
+        origin never enter the replay.  A missing/closed jar is non-fatal.
+        """
         h = dict(getattr(self, "cookies", None) or {})
         for c in (getattr(self, "auth_cookies", None) or []):
             try:
                 h[str(c["name"])] = str(c.get("value") or "")
             except (KeyError, TypeError):
                 continue
+        jar = getattr(self, "_active_cookie_jar", None)
+        if jar is not None and url:
+            try:
+                for name, morsel in jar.filter_cookies(url).items():
+                    h[str(name)] = str(morsel.value)
+            except Exception as e:
+                _log.debug("async headless live-cookie snapshot failed: %s", e)
         return h
 
     def _verify_pool(self):
@@ -117,7 +129,7 @@ class AsyncHeadlessVerifyMixin:
                     data={param: payload} if is_body else None,
                     headers=self._verify_headers(),
                     token=token,
-                    cookies=self._verify_cookies()))
+                    cookies=self._verify_cookies(url)))
         except Exception as e:
             _log.warning("headless verification failed for %s: %s",
                          url, e, exc_info=getattr(self, "verbose", False))

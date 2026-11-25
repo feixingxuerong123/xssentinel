@@ -622,6 +622,11 @@ class AsyncScanner(AsyncHeadlessVerifyMixin, AsyncDetectionLayersMixin,
                 # rather than at each site.  Everything else delegates
                 # untouched.
                 session = _CountingSession(session, self.coverage)
+                # Phase 409: keep the CURRENT scan_target jar reachable while
+                # findings are yielded for headless replay.  The generator is
+                # suspended at each yield, so this session is still open; the
+                # finally below clears it on every exit path.
+                self._active_cookie_jar = session.cookie_jar
                 # Phase 200: a real aiohttp transport is now active, so the
                 # thread-offloaded sync layers (L7 advanced params, crawl
                 # mining, transport layers) may use their sync Requester.
@@ -879,6 +884,9 @@ class AsyncScanner(AsyncHeadlessVerifyMixin, AsyncDetectionLayersMixin,
             # the caller; the pending OOB poll below still runs because a
             # callback is proof of execution we must not throw away.
             stop = e
+        finally:
+            # Phase 409: never retain a closed session's jar for a later scan.
+            self._active_cookie_jar = None
 
         if stop is not None:
             self._log_budget_stop(stop)
