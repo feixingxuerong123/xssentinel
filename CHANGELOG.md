@@ -16,6 +16,52 @@
 
 ## [Unreleased]
 
+### Fixed(2026-11-26 / 12-01,Phase 409):async headless 重放继承 URL 作用域 live jar
+
+Phase 403 把 async/sync cookie「不等价」定谳为 **aiohttp/requests 会话生命周期
+架构差异**,并写明「要改须先拿认证靶场 sync/async headless A/B 量出真漏报」。
+本轮就按这句话做了**同宿主 A/B**,结论是该定谳**过宽**:真实缺陷比架构差异窄,
+而且可修。
+
+**测量(同量具同宿主,靶场自签 `sid`)**:`dev/phase409_cookie_ab.py`,同一
+payload/预算,`/bootstrap` 下发会话 cookie → 爬取到受保护反射页。修前
+(树 `e58740e`,localhost)sync 该臂 HTTP 检出 + 浏览器执行;async 该臂 HTTP
+检出但 headless 收到**空 cookie 集**,被判 `browser-refuted`(诚实 high 被降级)。
+`explicit_cookie`/`form_login` 正对照双引擎均执行,safe/anonymous 干净,
+controls_valid=True。
+
+**根因**:async 每个 scan_target 只开一个 aiohttp `ClientSession` 并在该次爬取
+内共享(不是「每请求新建」),但 live jar 从未暴露给外层 headless wrapper;
+wrapper 运行时 `_scan_raw` 正 suspend 在 yield 上,session 仍打开。
+**修法**:ClientSession 生命周期内挂 `_active_cookie_jar`、`finally` 清除;
+`_verify_cookies(url)` 合并 `jar.filter_cookies(url)`,live 目标值覆盖过期
+operator 值,operator/auth_cookies 保留为 fallback;URL 过滤保持 origin 作用域,
+不改 aiohttp 会话架构;jar 缺失/已关闭非致命。
+
+**修后(树 `b03ce6b`,localhost)**:`async:bootstrap_vulnerable`
+`browser-refuted` → **`browser-executed`**,headless `[]` → `[sid]`,该臂请求数
+**9→9 逐位不变**;sync 同臂与全部对照臂逐位不变;新增 `form_login_auth_only`
+(真实 CLI 形态:async 只收 auth_cookies)双引擎均执行。跨源对照:机器名源 12 臂
+与主表一致;IP 源 async 仍 `http=False`,经测量是 **aiohttp 3.14.5
+`_unsafe=False` 在解析前拒收 IP 源 Set-Cookie**,修前 `127.0.0.1` 已如此
+⇒ 依赖行为事实单列,不计入本轮收益。
+
+**守卫与变异**:`tests/test_phase409_async_live_cookies.py` 8 例(合并 / URL
+过滤 / 异常回退 / 无 jar 旧契约 / AST 钉安装点与 finally / 修前 artifact /
+修后 artifact / IP 依赖事实),`dev/phase409_mutations.py` 3/3(丢 live 合并 /
+过滤错 origin / 读前清 jar),baseline 绿→mutant 红→字节还原绿;邻接 8 文件
+70 passed / 0 skipped、ruff 零。
+
+**门禁(2026-12-01,提交树 `b03ce6b`,重试关闭的官方 runner)**:quick 双引擎
+原生 **PASSED**——sync 36/0/28/0、0 SKIP、141.5s/330s;async 36/0/27/0、1 SKIP、
+144.8s/350s,均 FP0/FN0/ERROR0。full 双引擎原始判词均 **FAILED**(sync
+112/0/81/1、0 SKIP;async 105/0/75/2、12 SKIP),3 个失败 case(劣化期
+`pos-blind-01`/`pos-tb-01` 家族)真实 `evaluate_case` repro **3/3 clean**
+⇒ 等效 sync 113/0/81/0、async 107/0/75/0;**原始 FAILED 保留,不宣称 full
+原生 PASSED**。full 并发 4 墙钟 UNBUDGETED(103.1s/102.4s),不作性能声明。
+
+证据 `phase409_cookie_ab_evidence_20261201.md`,§8.41。
+
 ### Fixed(2026-11-24,Phase 408):onstart 11 个 verifier-only 过判形状归零
 
 承接 Phase 391 的测量与 Phase 401 的定谳:XSSMaze level5 真页面是纯静态

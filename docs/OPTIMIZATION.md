@@ -2899,3 +2899,60 @@ full sync 并发 4 墙钟 UNBUDGETED、full async 劣化期墙钟不可比,均�
 声明;quick 性能门才是本轮有效性能证据。原始报告、统一 repro 与守卫
 `phase408_gate_repros_20261125.json`(11/11 clean)均已固化,本轮不复用
 2.2.1 旧门禁数字。
+
+### 8.41 处置记录(2026-11-26 / 12-01):Phase 409——async headless 重放继承 live jar
+
+**起点**:§8.34 Phase 403 把 async/sync cookie「不等价」定谳为 aiohttp/requests
+会话生命周期**架构差异**,结论是「不改;要改须先拿认证靶场 sync/async headless
+A/B 量出真漏报」。本轮执行该 A/B,并把定谳收窄到可修的具体边界。
+
+**先量再修(同量具同宿主)**:`dev/phase409_cookie_ab.py` 用自建靶场:目标在
+`/bootstrap` 下发会话 `sid`,爬取到受保护的反射页;同一 payload、同一预算
+(3 payload / 1 transform / 80 请求),串行双引擎,浏览器 oracle 与双引擎
+正/负对照全部合格才写判词。修前(树 `e58740e`,localhost)async
+`bootstrap_vulnerable` **HTTP 检出但 headless 空 cookie 集**,判
+`browser-refuted`;sync 同臂 `browser-executed`。这就是 Phase 403 措辞里
+「真漏报」的实体。
+
+**根因(比 Phase 403 的措辞窄)**:async 每个 scan_target 只开一个 aiohttp
+`ClientSession` 并在该次爬取内共享,**不是**「每请求新建 session」;真正的缺口
+是 live jar 从未暴露给外层 headless wrapper——wrapper 运行时 `_scan_raw` 正
+suspend 在 yield 上,session 仍然打开,却没人把 jar 交出去。
+
+**修法边界**:ClientSession 生命周期内安装 `_active_cookie_jar`,`finally`
+清除;`_verify_cookies(url)` 把 `jar.filter_cookies(url)` 合并进重放 cookie,
+live 目标值覆盖过期 operator 值,operator/auth_cookies 保留为 fallback。
+URL 过滤保持 origin 作用域(别的 origin 的 cookie 不进重放);**不改 aiohttp
+会话架构**;jar 缺失/已关闭非致命(记 debug,不阻断重放)。
+
+**修后(树 `b03ce6b`,localhost)**:`async:bootstrap_vulnerable` 由
+`browser-refuted` 变 **`browser-executed`**,headless `[]` → `[sid]`,该臂
+请求数 **9→9 逐位不变**;sync 同臂与全部对照臂逐位不变;新增
+`form_login_auth_only`(真实 CLI 形态:async 只收 auth_cookies)双引擎均执行。
+
+**跨源与依赖事实**:机器名源(`WIN-6RUFT9COHBK`)12 臂判定与 localhost 主表
+一致(请求数 ±2),说明修复不是 localhost 特例。IP 源(`127.0.0.1` 修前、
+`169.254.83.107` 修后)async 连 HTTP 层都检不出:实测是 **aiohttp 3.14.5
+默认 `_unsafe=False`,在解析前拒收 IP 源 Set-Cookie**(hostname 源同一 cookie
+正常存储)。该事实**不计入**本轮修复收益;是否对扫描器放开 `_unsafe` 属产品
+决策,列开放项。
+
+**守卫与变异**:`tests/test_phase409_async_live_cookies.py` 8 例,覆盖合并/
+URL 过滤/异常回退/无 jar 旧契约/AST 钉安装点与 finally/修前 artifact/修后
+artifact/IP 依赖事实。`dev/phase409_mutations.py` **3/3**:丢 live 合并 /
+过滤错 origin / 读前清 jar,均 baseline 绿→mutant 红→字节 sha256 还原绿。
+邻接 8 文件 70 passed / 0 skipped、ruff 零。
+
+**门禁(2026-12-01,提交树 `b03ce6b`)**:quick 双引擎原生 PASSED(sync
+36/0/28/0、0 SKIP、141.5s/330s;async 36/0/27/0、1 SKIP、144.8s/350s,均
+FP0/FN0/ERROR0)。full 双引擎原始 strict 判词均 FAILED(sync 112/0/81/1、
+0 SKIP;async 105/0/75/2、12 SKIP),3 个失败 case 用真实 `evaluate_case`
+逐个 repro **3/3 clean** ⇒ 等效 sync 113/0/81/0、async 107/0/75/0。原始红与
+等效矩阵同时报,**不宣称 full 原生 PASSED**;full 并发 4 墙钟
+UNBUDGETED(103.1s/102.4s),不作性能声明。
+
+**证据**:`phase409_cookie_ab_localhost_{before,after}_*.json`(主 A/B)、
+`..._hostname_after_*.json`、`..._ip_{,after_}*.json` 与事实表
+`phase409_cookie_ab_evidence_20261201.md`。修前/修后相隔 5 天,但同宿主、
+同量具、同预算且共享臂请求数逐位相同;localhost after 12 臂 5m06s,劣化期
+**不作性能声明**。
