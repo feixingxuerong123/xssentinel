@@ -23,7 +23,7 @@ from xssentinel.core.async_scanner import AsyncScanner  # noqa: E402
 _BEFORE = (_ROOT / "benchmark" / "results" /
            "phase409_cookie_ab_localhost_before_20261125.json")
 _AFTER = (_ROOT / "benchmark" / "results" /
-          "phase409_cookie_ab_localhost_after_20261125.json")
+          "phase409_cookie_ab_localhost_after_20261201.json")
 _IP = (_ROOT / "benchmark" / "results" /
        "phase409_cookie_ab_ip_20261125.json")
 _VERIFY = _ROOT / "xssentinel" / "core" / "async_scanner_verify.py"
@@ -137,3 +137,31 @@ def test_ip_artifact_records_aiohttp_ip_cookie_rejection_not_product_fix():
     assert all(not event["cookie_present"]
                for event in arms["async:bootstrap_vulnerable"]["events"]
                if event["path"] == "/protected")
+
+
+def test_after_artifact_pins_async_replay_parity():
+    """Same host as the before artifact: the fix must close the exact gap.
+
+    Named ``after_artifact`` on purpose -- ``dev/phase409_mutations.py`` filters
+    this test out (``-k "not after_artifact"``), because a static artifact
+    cannot turn red when product code is mutated.
+    """
+    art = _artifact(_AFTER)
+    arms = _arms(art)
+    assert art["controls"]["browser_oracle_valid"] is True
+    assert art["controls"]["engine_controls_valid"] is True
+    for engine in ("sync", "async"):
+        summary = arms[f"{engine}:bootstrap_vulnerable"]["summary"]
+        assert summary["http_detected"] is True
+        assert summary["browser_executed"] is True
+        assert summary["browser_refuted"] is False
+        assert [finding["evidence_class"] for finding in summary["findings"]] == [
+            "browser-executed"]
+        assert arms[f"{engine}:bootstrap_vulnerable"]["headless_cookie_names"] == [
+            ["sid"]]
+    # The fix must not widen the surface: controls keep their before verdicts.
+    for engine in ("sync", "async"):
+        assert arms[f"{engine}:bootstrap_safe"]["summary"]["http_detected"] is False
+        assert arms[f"{engine}:anonymous"]["summary"]["http_detected"] is False
+        assert arms[f"{engine}:explicit_cookie"]["summary"]["browser_executed"] is True
+        assert arms[f"{engine}:form_login"]["summary"]["browser_executed"] is True

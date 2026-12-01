@@ -296,12 +296,14 @@ def main() -> int:
     parser.add_argument("--host", default="localhost",
                         help="hostname used for the self-hosted target; "
                              "aiohttp 3.14 rejects IP-origin cookies unless unsafe")
+    parser.add_argument("--bind", default="127.0.0.1",
+                        help="local bind address for the self-hosted target")
     args = parser.parse_args()
     if args.tree == "UNOWNED":
         parser.error("--tree must identify the measured tree")
 
     state = _State()
-    server = _Server(("127.0.0.1", 0), _Handler)
+    server = _Server((args.bind, 0), _Handler)
     server.state = state
     server.arm = "unset"
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -310,6 +312,16 @@ def main() -> int:
     arms = []
     headless_cookie_names: list[list[str]] = []
     original_verify = verifier.verify_headless
+
+    def record(entry):
+        # Per-arm progress: on a degraded loopback a silent 10-minute hang is
+        # indistinguishable from progress.  Print the measured facts, no verdict.
+        arms.append(entry)
+        summary = entry["summary"]
+        print(f"{entry['arm']:32} http={summary['http_detected']} "
+              f"exec={summary['browser_executed']} "
+              f"refuted={summary['browser_refuted']} "
+              f"headless={entry['headless_cookie_names']}", flush=True)
 
     def capture_verify(*positional, **kwargs):
         cookies = kwargs.get("cookies")
@@ -357,7 +369,7 @@ def main() -> int:
                     summary, _cookies = _run_sync(base, start)
                 else:
                     summary, _cookies = _run_async_thread(_run_async(base, start))
-                arms.append({"arm": arm, "engine": engine, "target": target,
+                record({"arm": arm, "engine": engine, "target": target,
                              "start": start, "summary": summary,
                              "headless_cookie_names": list(headless_cookie_names),
                              "events": events()})
@@ -377,7 +389,7 @@ def main() -> int:
             else:
                 summary, _cookies = _run_async_thread(_run_async(
                     base, start, cookies={"sid": cookie}, params={"q": "probe"}))
-            arms.append({"arm": arm, "engine": engine,
+            record({"arm": arm, "engine": engine,
                          "target": "explicit_cookie", "start": start,
                          "summary": summary,
                          "headless_cookie_names": list(headless_cookie_names),
@@ -392,7 +404,7 @@ def main() -> int:
             else:
                 summary, _cookies = _run_async_thread(_run_async(
                     base, start, params={"q": "probe"}))
-            arms.append({"arm": arm, "engine": engine, "target": "anonymous",
+            record({"arm": arm, "engine": engine, "target": "anonymous",
                          "start": start, "summary": summary,
                          "headless_cookie_names": list(headless_cookie_names),
                          "events": events()})
@@ -419,8 +431,28 @@ def main() -> int:
                 summary, _cookies = _run_async_thread(_run_async(
                     base, start, cookies=_cookie_dict(login_req),
                     auth_cookies=snapshot, params={"q": "probe"}))
-            arms.append({"arm": arm, "engine": engine, "target": "form_login",
+            record({"arm": arm, "engine": engine, "target": "form_login",
                          "start": start, "summary": summary,
+                         "headless_cookie_names": list(headless_cookie_names),
+                         "events": events()})
+
+            # Real CLI form-login shape: async receives auth_cookies only.
+            # The explicit-cookie form_login arm above remains a positive
+            # control; this arm measures whether the aiohttp main session is
+            # actually seeded with the CLI's captured login snapshot.
+            arm = f"{engine}:form_login_auth_only"
+            reset(arm)
+            start = base + "/protected"
+            if engine == "sync":
+                summary, _cookies = _run_sync(
+                    base, start, requester=login_req, auth_cookies=snapshot,
+                    params={"q": "probe"})
+            else:
+                summary, _cookies = _run_async_thread(_run_async(
+                    base, start, auth_cookies=snapshot, params={"q": "probe"}))
+            record({"arm": arm, "engine": engine,
+                         "target": "form_login_auth_only", "start": start,
+                         "summary": summary,
                          "headless_cookie_names": list(headless_cookie_names),
                          "events": events()})
     finally:

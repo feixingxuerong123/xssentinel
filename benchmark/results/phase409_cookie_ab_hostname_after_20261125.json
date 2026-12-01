@@ -1,0 +1,3235 @@
+{
+  "phase": "409",
+  "tree": "b03ce6b",
+  "generated": "2026-11-26 00:59:12",
+  "method": "serial sync/async engines; same custom payload and small budget; target-issued cookie bootstrap -> crawled protected reflection; cookie values/full headers never recorded",
+  "payload": "<img src=x onerror=alert(1)>",
+  "host": "WIN-6RUFT9COHBK",
+  "aiohttp_version": "3.14.5",
+  "budget": {
+    "max_payloads": 3,
+    "max_transforms": 1,
+    "max_requests": 80
+  },
+  "controls": {
+    "browser_oracle": {
+      "vulnerable": true,
+      "safe": false,
+      "anonymous": false,
+      "form_login": true
+    },
+    "browser_oracle_valid": true,
+    "engine_controls_valid": true
+  },
+  "arms": [
+    {
+      "arm": "sync:bootstrap_vulnerable",
+      "engine": "sync",
+      "target": "bootstrap_vulnerable",
+      "start": "http://WIN-6RUFT9COHBK:7664/bootstrap",
+      "summary": {
+        "findings_count": 1,
+        "findings": [
+          {
+            "type": "reflected",
+            "url": "http://win-6ruft9cohbk:7664/protected",
+            "param": "q",
+            "payload": "<img src=x onerror=alert(7548042512)>",
+            "severity": "high",
+            "confidence": "high",
+            "evidence_class": "browser-executed",
+            "detail": "token reflected in onerror handler",
+            "headless": {
+              "available": true,
+              "confirmed": true,
+              "outcome": "fired",
+              "detail": "dialogs fired carrying the probe token: ['7548042512']"
+            }
+          }
+        ],
+        "http_detected": true,
+        "browser_executed": true,
+        "browser_refuted": false,
+        "elapsed_s": 5.422,
+        "requests_made": 16,
+        "live_jar_cookie_names": [
+          "sid"
+        ]
+      },
+      "headless_cookie_names": [
+        [
+          "sid"
+        ]
+      ],
+      "events": [
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/bootstrap",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/x",
+          "status": 404,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/bootstrap",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "sync:bootstrap_safe",
+      "engine": "sync",
+      "target": "bootstrap_safe",
+      "start": "http://WIN-6RUFT9COHBK:7664/bootstrap_safe",
+      "summary": {
+        "findings_count": 0,
+        "findings": [],
+        "http_detected": false,
+        "browser_executed": false,
+        "browser_refuted": false,
+        "elapsed_s": 6.109,
+        "requests_made": 24,
+        "live_jar_cookie_names": [
+          "sid"
+        ]
+      },
+      "headless_cookie_names": [],
+      "events": [
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/bootstrap_safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/bootstrap_safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "sync:explicit_cookie",
+      "engine": "sync",
+      "target": "explicit_cookie",
+      "start": "http://WIN-6RUFT9COHBK:7664/protected",
+      "summary": {
+        "findings_count": 1,
+        "findings": [
+          {
+            "type": "reflected",
+            "url": "http://WIN-6RUFT9COHBK:7664/protected",
+            "param": "q",
+            "payload": "<img src=x onerror=alert(7031373772)>",
+            "severity": "high",
+            "confidence": "high",
+            "evidence_class": "browser-executed",
+            "detail": "token reflected in onerror handler",
+            "headless": {
+              "available": true,
+              "confirmed": true,
+              "outcome": "fired",
+              "detail": "dialogs fired carrying the probe token: ['7031373772']"
+            }
+          }
+        ],
+        "http_detected": true,
+        "browser_executed": true,
+        "browser_refuted": false,
+        "elapsed_s": 3.39,
+        "requests_made": 11,
+        "live_jar_cookie_names": [
+          "sid"
+        ]
+      },
+      "headless_cookie_names": [
+        [
+          "sid"
+        ]
+      ],
+      "events": [
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/bootstrap",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/x",
+          "status": 404,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "sync:anonymous",
+      "engine": "sync",
+      "target": "anonymous",
+      "start": "http://WIN-6RUFT9COHBK:7664/protected",
+      "summary": {
+        "findings_count": 0,
+        "findings": [],
+        "http_detected": false,
+        "browser_executed": false,
+        "browser_refuted": false,
+        "elapsed_s": 5.532,
+        "requests_made": 11,
+        "live_jar_cookie_names": []
+      },
+      "headless_cookie_names": [],
+      "events": [
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "sync:form_login",
+      "engine": "sync",
+      "target": "form_login",
+      "start": "http://WIN-6RUFT9COHBK:7664/protected",
+      "summary": {
+        "findings_count": 1,
+        "findings": [
+          {
+            "type": "reflected",
+            "url": "http://WIN-6RUFT9COHBK:7664/protected",
+            "param": "q",
+            "payload": "<img src=x onerror=alert(9704930227)>",
+            "severity": "high",
+            "confidence": "high",
+            "evidence_class": "browser-executed",
+            "detail": "token reflected in onerror handler",
+            "headless": {
+              "available": true,
+              "confirmed": true,
+              "outcome": "fired",
+              "detail": "dialogs fired carrying the probe token: ['9704930227']"
+            }
+          }
+        ],
+        "http_detected": true,
+        "browser_executed": true,
+        "browser_refuted": false,
+        "elapsed_s": 3.36,
+        "requests_made": 11,
+        "live_jar_cookie_names": [
+          "sid"
+        ]
+      },
+      "headless_cookie_names": [
+        [
+          "sid"
+        ]
+      ],
+      "events": [
+        {
+          "arm": "sync:form_login",
+          "method": "POST",
+          "path": "/login",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/x",
+          "status": 404,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "sync:form_login_auth_only",
+      "engine": "sync",
+      "target": "form_login_auth_only",
+      "start": "http://WIN-6RUFT9COHBK:7664/protected",
+      "summary": {
+        "findings_count": 1,
+        "findings": [
+          {
+            "type": "reflected",
+            "url": "http://WIN-6RUFT9COHBK:7664/protected",
+            "param": "q",
+            "payload": "<img src=x onerror=alert(6079755314)>",
+            "severity": "high",
+            "confidence": "high",
+            "evidence_class": "browser-executed",
+            "detail": "token reflected in onerror handler",
+            "headless": {
+              "available": true,
+              "confirmed": true,
+              "outcome": "fired",
+              "detail": "dialogs fired carrying the probe token: ['6079755314']"
+            }
+          }
+        ],
+        "http_detected": true,
+        "browser_executed": true,
+        "browser_refuted": false,
+        "elapsed_s": 2.844,
+        "requests_made": 11,
+        "live_jar_cookie_names": [
+          "sid"
+        ]
+      },
+      "headless_cookie_names": [
+        [
+          "sid"
+        ]
+      ],
+      "events": [
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/x",
+          "status": 404,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "sync:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "async:bootstrap_vulnerable",
+      "engine": "async",
+      "target": "bootstrap_vulnerable",
+      "start": "http://WIN-6RUFT9COHBK:7664/bootstrap",
+      "summary": {
+        "findings_count": 1,
+        "findings": [
+          {
+            "type": "reflected",
+            "url": "http://WIN-6RUFT9COHBK:7664/protected",
+            "param": "q",
+            "payload": "<img src=x onerror=alert(9596678791)>",
+            "severity": "high",
+            "confidence": "high",
+            "evidence_class": "browser-executed",
+            "detail": "",
+            "headless": {
+              "available": true,
+              "confirmed": true,
+              "outcome": "fired",
+              "detail": "dialogs fired carrying the probe token: ['9596678791']"
+            }
+          }
+        ],
+        "http_detected": true,
+        "browser_executed": true,
+        "browser_refuted": false,
+        "elapsed_s": 4.297,
+        "requests_made": 9,
+        "operator_cookie_names": []
+      },
+      "headless_cookie_names": [
+        [
+          "sid"
+        ]
+      ],
+      "events": [
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/bootstrap",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "browser",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/x",
+          "status": 404,
+          "client": "browser",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_vulnerable",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "async:bootstrap_safe",
+      "engine": "async",
+      "target": "bootstrap_safe",
+      "start": "http://WIN-6RUFT9COHBK:7664/bootstrap_safe",
+      "summary": {
+        "findings_count": 0,
+        "findings": [],
+        "http_detected": false,
+        "browser_executed": false,
+        "browser_refuted": false,
+        "elapsed_s": 5.25,
+        "requests_made": 22,
+        "operator_cookie_names": []
+      },
+      "headless_cookie_names": [],
+      "events": [
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/bootstrap_safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:bootstrap_safe",
+          "method": "GET",
+          "path": "/safe",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "async:explicit_cookie",
+      "engine": "async",
+      "target": "explicit_cookie",
+      "start": "http://WIN-6RUFT9COHBK:7664/protected",
+      "summary": {
+        "findings_count": 1,
+        "findings": [
+          {
+            "type": "reflected",
+            "url": "http://WIN-6RUFT9COHBK:7664/protected",
+            "param": "q",
+            "payload": "<img src=x onerror=alert(7726765002)>",
+            "severity": "high",
+            "confidence": "high",
+            "evidence_class": "browser-executed",
+            "detail": "",
+            "headless": {
+              "available": true,
+              "confirmed": true,
+              "outcome": "fired",
+              "detail": "dialogs fired carrying the probe token: ['7726765002']"
+            }
+          }
+        ],
+        "http_detected": true,
+        "browser_executed": true,
+        "browser_refuted": false,
+        "elapsed_s": 3.156,
+        "requests_made": 8,
+        "operator_cookie_names": [
+          "sid"
+        ]
+      },
+      "headless_cookie_names": [
+        [
+          "sid"
+        ]
+      ],
+      "events": [
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/bootstrap",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "browser",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:explicit_cookie",
+          "method": "GET",
+          "path": "/x",
+          "status": 404,
+          "client": "browser",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "async:anonymous",
+      "engine": "async",
+      "target": "anonymous",
+      "start": "http://WIN-6RUFT9COHBK:7664/protected",
+      "summary": {
+        "findings_count": 0,
+        "findings": [],
+        "http_detected": false,
+        "browser_executed": false,
+        "browser_refuted": false,
+        "elapsed_s": 11.125,
+        "requests_made": 40,
+        "operator_cookie_names": []
+      },
+      "headless_cookie_names": [],
+      "events": [
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:anonymous",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "async:form_login",
+      "engine": "async",
+      "target": "form_login",
+      "start": "http://WIN-6RUFT9COHBK:7664/protected",
+      "summary": {
+        "findings_count": 1,
+        "findings": [
+          {
+            "type": "reflected",
+            "url": "http://WIN-6RUFT9COHBK:7664/protected",
+            "param": "q",
+            "payload": "<img src=x onerror=alert(7764579319)>",
+            "severity": "high",
+            "confidence": "high",
+            "evidence_class": "browser-executed",
+            "detail": "",
+            "headless": {
+              "available": true,
+              "confirmed": true,
+              "outcome": "fired",
+              "detail": "dialogs fired carrying the probe token: ['7764579319']"
+            }
+          }
+        ],
+        "http_detected": true,
+        "browser_executed": true,
+        "browser_refuted": false,
+        "elapsed_s": 3.172,
+        "requests_made": 8,
+        "operator_cookie_names": [
+          "sid"
+        ]
+      },
+      "headless_cookie_names": [
+        [
+          "sid"
+        ]
+      ],
+      "events": [
+        {
+          "arm": "async:form_login",
+          "method": "POST",
+          "path": "/login",
+          "status": 302,
+          "client": "other",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "browser",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:form_login",
+          "method": "GET",
+          "path": "/x",
+          "status": 404,
+          "client": "browser",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    },
+    {
+      "arm": "async:form_login_auth_only",
+      "engine": "async",
+      "target": "form_login_auth_only",
+      "start": "http://WIN-6RUFT9COHBK:7664/protected",
+      "summary": {
+        "findings_count": 1,
+        "findings": [
+          {
+            "type": "polyglot_reflection",
+            "url": "http://WIN-6RUFT9COHBK:7664/protected",
+            "param": "q",
+            "payload": "\">\"</script></style>-->><svg/onload=alert('xss_poly_9307592a')>",
+            "severity": "medium",
+            "confidence": "high",
+            "evidence_class": "browser-executed",
+            "detail": "",
+            "headless": {
+              "available": true,
+              "confirmed": true,
+              "outcome": "fired",
+              "detail": "dialogs fired carrying the probe token: ['xss_poly_9307592a']"
+            }
+          }
+        ],
+        "http_detected": true,
+        "browser_executed": true,
+        "browser_refuted": false,
+        "elapsed_s": 10.11,
+        "requests_made": 38,
+        "operator_cookie_names": []
+      },
+      "headless_cookie_names": [
+        [
+          "sid"
+        ]
+      ],
+      "events": [
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 302,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/login",
+          "status": 200,
+          "client": "async-http",
+          "cookie_present": false,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": true
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "other",
+          "cookie_present": true,
+          "payload_present": false
+        },
+        {
+          "arm": "async:form_login_auth_only",
+          "method": "GET",
+          "path": "/protected",
+          "status": 200,
+          "client": "browser",
+          "cookie_present": true,
+          "payload_present": false
+        }
+      ]
+    }
+  ]
+}
