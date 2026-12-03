@@ -118,3 +118,58 @@ def test_doc_points_at_this_gate():
         doc = fh.read()
     assert "tests/test_architecture_scale.py" in doc, (
         "AGENTS.md must name the gate that enforces its own architecture rule")
+
+
+# ---------------------------------------------------------------------------
+# The prose is a restatement of BUDGETS, so it must be derived from it.
+# ---------------------------------------------------------------------------
+
+#: (file, label) in the order the two docs write them.  Kept next to BUDGETS
+#: because the pair is the contract: a label here without a budget there is a
+#: phrase nobody can build, and a budget with no label is a number the docs
+#: never quote.
+_SYNC_RULE = (("scanner.py", "核心"), ("scanner_layers.py", "layers"),
+              ("scanner_crawl.py", "crawl"), ("scanner_stored.py", "stored"),
+              ("findings.py", "findings"))
+_SYNC_TABLE = _SYNC_RULE[:4]
+_ASYNC_ORDER = (("async_scanner.py", "核心"),
+                ("async_scanner_layers.py", "layers"),
+                ("async_scanner_crawl.py", "crawl"),
+                ("async_scanner_verify.py", "verify"),
+                ("async_scanner_common.py", "common"))
+
+
+def _phrase(pairs) -> str:
+    return " / ".join(f"{label} {BUDGETS[name]}" for name, label in pairs)
+
+
+def _doc(rel: str) -> str:
+    with open(os.path.join(_ROOT, rel), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def test_docs_quote_the_budget_table():
+    """Raise a ceiling in BUDGETS and both restatements go red together.
+
+    Phase 412: the table was raised to 2650 / 1200 in Phase 356 and the two
+    places that *state the rule* (AGENTS.md's rule sentence, ARCHITECTURE.md's
+    composition table) kept saying 2400 / 1100 for eight weeks.  Nothing
+    failed, because `test_doc_points_at_this_gate` only checked that the file
+    name appeared -- a guard that measured the mention, not the number.  The
+    expected strings are now built from BUDGETS, so the failure message names
+    the exact phrase to paste.
+    """
+    expected = {
+        "AGENTS.md": [_phrase(_SYNC_RULE),
+                      " / ".join(str(BUDGETS[n]) for n, _ in _ASYNC_ORDER)],
+        os.path.join("docs", "ARCHITECTURE.md"): [_phrase(_SYNC_TABLE),
+                                                  _phrase(_ASYNC_ORDER)],
+    }
+    for rel, phrases in expected.items():
+        text = _doc(rel)
+        for phrase in phrases:
+            assert phrase in text, (
+                f"{rel} does not restate BUDGETS: expected {phrase!r}. "
+                "The budget table is the authority -- update the prose in the "
+                "same commit that raises a ceiling, or the rule it states is "
+                "no longer the rule that is enforced.")

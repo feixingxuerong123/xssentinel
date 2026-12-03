@@ -16,6 +16,23 @@
 
 ## [Unreleased]
 
+### Fixed(2026-12-04,Phase 412):行数预算的两处文档复述与 `BUDGETS` 脱节
+
+Phase 356 把核心/stored 上限抬到 2650/1200 时,`BUDGETS` 与 AGENTS 的历史
+bullet 都改了,但**陈述规则的两处**——AGENTS.md 的规则句与 ARCHITECTURE.md
+的组合表——仍写 2400/1100,八周无人报警。原因是现有的
+`test_doc_points_at_this_gate` 只断言「`tests/test_architecture_scale.py`」
+这个文件名出现过:它测的是「提到了门禁」,不是「数字是门禁里的数字」。
+
+- 两处复述改为 **2650 / 1200**(layers 1050、crawl 550、findings 450 与
+  `BUDGETS` 本就一致,未动)。
+- 新增 `test_docs_quote_the_budget_table`:期望串**由 `BUDGETS` 拼出**
+  (AGENTS 的 sync 5 项 + async 裸数字 5 项;ARCHITECTURE 的 sync 4 项 +
+  async 带标签 5 项),抬预算而散文不动时失败信息直接给出要粘贴的短语。
+  旧测试保留——「门禁可被发现」与「数字同源」是两件事。
+- **变异 2/2**:文档回退到 2400 → 1 红;`scanner.py` 抬到 2700 而文档不动
+  → 1 红;两次字节还原后 5 绿。邻接 7 文件 **61 passed**、ruff 零。
+
 ### Changed(2026-12-04,Phase 411):hygiene 通道——TT 配置提示不再冒充 XSS finding
 
 §8.35 的待拍板项定案为「独立 hygiene 通道」。`tt_no_policy` /

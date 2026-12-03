@@ -25,7 +25,7 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ### 架构硬规则
 
-- scanner.py 已 Mixin 拆分(2026-11-01 实测:核心 2246 行 + layers 936 + crawl 483 + stored 982 + findings 377):新增能力进对应 Mixin,不堆回主文件。**行数上限由 `tests/test_architecture_scale.py` 钉住**(核心 2400 / layers 1050 / crawl 550 / stored 1100 / findings 450);超限只有两条路——拆,或显式抬预算并在提交信息里写明理由。上一版(2026-10-05)的实测数字是 1869/769/406/579/216,即四周内核心涨了 20%、stored 涨了 70% 而无人报警,这就是把数字改成上限的理由:被测量的规则才是规则
+- scanner.py 已 Mixin 拆分(2026-11-01 实测:核心 2246 行 + layers 936 + crawl 483 + stored 982 + findings 377):新增能力进对应 Mixin,不堆回主文件。**行数上限由 `tests/test_architecture_scale.py` 钉住**(核心 2650 / layers 1050 / crawl 550 / stored 1200 / findings 450);超限只有两条路——拆,或显式抬预算并在提交信息里写明理由。上一版(2026-10-05)的实测数字是 1869/769/406/579/216,即四周内核心涨了 20%、stored 涨了 70% 而无人报警,这就是把数字改成上限的理由:被测量的规则才是规则
 - async_scanner.py 已同样 Mixin 化(2026-11-01 实测:核心 1434 行 + layers 2148 + crawl 588 + verify 119 + common 490,Phase 191):新增 async 能力进对应 Mixin,不堆回主文件;**搬代码与改逻辑绝不混在同一轮**。上限同由 `tests/test_architecture_scale.py` 钉住(1600 / 2350 / 650 / 145 / 520)
 - fix_advice.py 数据化(2026-10-05 实测:127 行引擎 + JSON 语料):改建议优先改语料
 - 多步检测优先写场景 DSL,而非过程式代码
@@ -57,6 +57,12 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 412(2026-12-04,预算文档同源)**:Phase 356 抬预算到
+  2650/1200 时,`BUDGETS` 改了而 AGENTS 规则句与 ARCHITECTURE 组合表仍写
+  2400/1100,八周无人报警——旧守卫 `test_doc_points_at_this_gate` 只测文件名
+  出现过,没测数字。两处复述改正;新增 `test_docs_quote_the_budget_table`,
+  期望串由 `BUDGETS` 拼出,抬预算而散文不同步即红(变异 2/2:文档回退 1 红、
+  预算抬高 1 红,字节还原 5 绿)。邻接 61 passed、ruff 零。
 - **[Unreleased] / Phase 411(2026-12-04,hygiene 通道)**:§8.35 的待拍板项定案为
   「独立 hygiene 通道」——`tt_no_policy` / `tt_policy_unused` 进报告、不进 XSS
   判定。`Finding.__init__` 默认 `category="xss"`(约 40 个构造点不逐个改,新
