@@ -2956,3 +2956,57 @@ UNBUDGETED(103.1s/102.4s),不作性能声明。
 `phase409_cookie_ab_evidence_20261201.md`。修前/修后相隔 5 天,但同宿主、
 同量具、同预算且共享臂请求数逐位相同;localhost after 12 臂 5m06s,劣化期
 **不作性能声明**。
+
+### 8.42 处置记录(2026-12-04):Phase 411——hygiene 通道,TT 配置提示不再冒充 XSS finding
+
+**起点**:§8.35 把 `trusted_types_no_policy` 记为「判定契约问题待拍板」,给了三个
+选项,未定方向。本轮把它定案为**选项③**:独立 hygiene 通道——提示进报告,不进
+XSS 判定。选③而不是①②的理由:①继续让「缺深度防御」参与 XSS 判词,会逼着靶场
+继续把 safe twin 写成 `dl.href`(§8.35 记的「改被测物让门禁过」);②按 info
+降级仍是同一通道内的数字游戏,报告读者依旧分不清「3 findings」里有几条是 XSS。
+
+**契约**:`Finding` 在唯一构造入口 `__init__` 里 `setdefault("category","xss")`,
+约 40 个构造点不必逐个改,新 finding 不会静默进错通道。TT 层只把
+`tt_no_policy` / `tt_policy_unused` 映射为 `hygiene`;`taint_flow` /
+`policy_bypass` 仍是 XSS。runner 的 `_is_detected` 三处过滤 hygiene(safe FP、
+vulnerable `want_types`、最终 relevant),缺 `category` 的旧产物按 `"xss"` 计
+⇒ 旧 artifact 评分逐位不变(有测试钉住)。
+
+**报告面**:JSON 用 `xss_count` / `hygiene_count`(不叫 `finding_count`,避免与
+MCP/REST 的「全部条目」撞名),`findings` 保留全部条目;HTML 加 hygiene 卡片 +
+行内 badge;CSV 在**末尾**追加 `category`;SARIF/JUnit 不导出 hygiene(前者是
+告警面板,后者是 CI 判词);Markdown 单列 `## Hygiene Notes`。
+
+**靶场恢复真实形状**:`_CLOBBER_SCRIPT` 从 `dl.href = cfg.textContent` 改回
+`dl.innerHTML = cfg.textContent`——它当初就是为躲 TT 层才写成 href。复测
+`pos-clobber-01` TP、`neg-clobber-01` TN、`neg-clobber-02` TN。
+
+**端到端测量(本轮自跑,venv + playwright)**:自建 safe 页面,唯一 sink 是
+`innerHTML = '<b>hello</b>'` 字面量 ⇒ 报告 `xss_count=0 / hygiene_count=1`,
+1 条 `trusted_types_no_policy`(medium, `category=hygiene`),`_is_detected` 判
+`(False, 0)`。即「报告里看得见、判词里不算数」在真实 CLI 路径上成立,不只是单测
+里的字典构造。
+
+**门禁(2026-12-04,`--quick --strict-gate`)**:sync **36/0/28/0、0 SKIP、
+146.1s/330s PASSED**;async **36/0/27/0、1 SKIP、211.7s/350s PASSED**。
+
+**性能口径事故(如实记账)**:async 首跑 471.5s 判 FAILED,但逐例
+`scan_time_s` 之和仅 201.4s,**270s 落在两次重试**(`pos-attr-04` ×2、
+`neg-worker-01` ×1,各吃满 90s 超时后重试成功)。同树复跑 211.7s 零重试,
+HEAD(`8d4e1ae`)同机 A/B 211.8s、36/0/27/0,逐例耗时之和 211.8s ⇒ 471.5s 是
+浏览器超时抖动的环境事件,不是本轮的墙钟回归。**但口径缺陷是真的**:重试时间
+不进逐例耗时、却进性能预算,一次浏览器挂起就能把「性能 PASSED」翻成 FAILED。
+这条留给性能门自己:要么把重试时间单列,要么在判词里带上重试数——本轮不改,
+先记账。
+
+**环境纪律**:首次跑 async 切片误用 WorkBuddy 自带 Python 3.13(无 playwright),
+`pos-dom-01` 判 FN;换项目 venv 后同例 TP。缺依赖环境下的红不构成证据,该次
+误跑已作废、不作引用。
+
+**守卫与变异**:`tests/test_phase411_hygiene_channel.py` 12 例(默认通道、TT
+映射源码钉、runner 三路过滤、旧产物兼容、JSON/CSV/JUnit/SARIF/Markdown/HTML),
+12 passed;变异 3/3(删默认 category → 3 红;删 runner safe 过滤 → 1 红,均
+字节还原后 12 绿);结构/文档契约 30 passed、ruff 零。
+
+**遗留**:REST 的聚合 `hygiene_count`(findings 以 JSON TEXT 入库,`category`
+已随条目往返,只有服务端聚合列需迁移);性能门重试计时口径(见上)。

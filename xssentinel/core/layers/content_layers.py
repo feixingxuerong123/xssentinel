@@ -126,12 +126,22 @@ def _scan_trusted_types(scanner, url: str, html: str, csp_header: str = "",
             sink = v.get("sink", "")
             taint_source = v.get("taint_source", "")
             poc = tt_mod.build_poc_html(url, sink, taint_source)
+            # Phase 411: `no_policy` / `policy_unused` are page-level hygiene
+            # observations, not XSS evidence.  A page whose only sink is a
+            # literal `innerHTML='<b>hi</b>'` still reports `no_policy`
+            # (measured: medium), and a real taint flow reports the same
+            # note alongside its own high finding.  They stay in the report,
+            # but out of the XSS verdict and the benchmark's FP/TP counts.
+            category = ("hygiene"
+                        if vtype in ("tt_no_policy", "tt_policy_unused")
+                        else "xss")
             scanner._add(_make_finding(
                 url=url, method="GET", param=None,
                 payload=f"(TT: {vtype})",
                 context=f"trusted_types_{sink or 'page'}",
                 severity=v.get("severity", "medium"),
                 ftype=ftype,
+                category=category,
                 evidence=v.get("title", "") + " | " + v.get("evidence", "")[:200],
                 poc_html=poc,
                 tt_violation_type=vtype,

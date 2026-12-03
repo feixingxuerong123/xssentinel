@@ -335,6 +335,22 @@ def _invoke_scanner(url: str, timeout: int = 60,
     return report, elapsed, error
 
 
+def is_scored_xss(finding: dict) -> bool:
+    """Phase 411: only the ``xss`` channel is scored as an XSS claim.
+
+    ``hygiene`` findings (Trusted Types ``no_policy`` / ``policy_unused``) are
+    page-configuration notes: they stay in every report, but they must never
+    become a false positive on a safe twin or be credited as the vector of a
+    vulnerable case.  A missing ``category`` means ``xss``, so artifacts
+    produced before Phase 411 score exactly as they did.
+
+    This is the single place the rule lives; the FP tests import it instead of
+    re-implementing the filter (a second copy is how the scorer and its tests
+    drift apart).
+    """
+    return finding.get("category", "xss") != "hygiene"
+
+
 def _is_detected(report: dict | None, case: dict) -> tuple[bool, int, list]:
     """Determine if the scanner detected XSS for this case.
 
@@ -382,6 +398,13 @@ def _is_detected(report: dict | None, case: dict) -> tuple[bool, int, list]:
         relevant = [
             f for f in findings
             if f.get("severity", "") in ("high", "medium", "critical")
+            # Phase 411: hygiene findings (TT no_policy / policy_unused) are
+            # page-configuration observations, not XSS claims.  They used to
+            # force the benchmark's safe twins to avoid innerHTML entirely
+            # (`_CLOBBER_SCRIPT`'s comment records that dodge); now they are
+            # reported but never scored as a false positive.  Absent category
+            # means "xss", so old artifacts score exactly as before.
+            and f.get("category", "xss") != "hygiene"
             and not str(f.get("type", "")).startswith("csp_")
             and f.get("type", "") != "fuzzer_triage"
             and any(p in f.get("url", "") for p in accept_paths)
@@ -395,6 +418,7 @@ def _is_detected(report: dict | None, case: dict) -> tuple[bool, int, list]:
         f_url = f.get("url", "")
         if want_types:
             if (f.get("type", "") in want_types
+                    and f.get("category", "xss") != "hygiene"
                     and any(p in f_url for p in accept_paths)):
                 relevant.append(f)
             continue
@@ -406,9 +430,12 @@ def _is_detected(report: dict | None, case: dict) -> tuple[bool, int, list]:
         elif f_param == param:
             relevant.append(f)
 
-    # Exclude info-level fuzzer triage entries
+    # Exclude info-level fuzzer triage entries, and Phase 411 hygiene
+    # observations: a TT `no_policy` note must never be credited as the
+    # XSS vector a vulnerable case is about.
     relevant = [f for f in relevant
                 if f.get("severity", "") != "info"
+                and f.get("category", "xss") != "hygiene"
                 and f.get("type", "") != "fuzzer_triage"]
 
     return len(relevant) > 0, len(relevant), relevant

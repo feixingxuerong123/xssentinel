@@ -57,6 +57,20 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 411(2026-12-04,hygiene 通道)**:§8.35 的待拍板项定案为
+  「独立 hygiene 通道」——`tt_no_policy` / `tt_policy_unused` 进报告、不进 XSS
+  判定。`Finding.__init__` 默认 `category="xss"`(约 40 个构造点不逐个改,新
+  finding 不会静默进错通道);runner `_is_detected` 三处过滤 hygiene;JSON 用
+  `xss_count`/`hygiene_count`,HTML 加 badge+卡片,CSV 末尾追加列,SARIF/JUnit
+  不导出,Markdown 单列 `## Hygiene Notes`;MCP `_compact_finding` 保留
+  `category`。**靶场恢复真实形状**:`_CLOBBER_SCRIPT` 从 `dl.href` 改回
+  `dl.innerHTML`(当初为躲 TT 层才写成 href),三条 clobber 复测 TP/TN/TN。
+  端到端:literal innerHTML 的 safe 页 ⇒ `xss_count=0 / hygiene_count=1`、
+  1 条 medium hygiene、判 `(False,0)`。守卫 12 + 变异 3/3(3 红 / 1 红,字节
+  还原后 12 绿)。门禁 quick 双引擎 PASSED(sync 36/0/28/0、0 SKIP、146.1s/330s;
+  async 36/0/27/0、1 SKIP、211.7s/350s)。async 首跑 471.5s FAILED 系浏览器超时
+  重试(270s 不进逐例耗时却进性能预算),同树复跑与 HEAD A/B 均 211.8s ⇒ 环境
+  事件非回归;该口径缺陷记入 §8.42 遗留。**待办**:REST 聚合 `hygiene_count`。
 - **[Unreleased] / Phase 410(2026-12-04,全量门 4 红收口)**:
   把「全量门口径从 2026-11-04 的 274 文件刷新到当前树」先当测量做:修前
   `run_all_batched.py --jobs 4` **326/330**,4 个失败文件。三类定因:

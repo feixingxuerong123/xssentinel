@@ -16,6 +16,56 @@
 
 ## [Unreleased]
 
+### Changed(2026-12-04,Phase 411):hygiene 通道——TT 配置提示不再冒充 XSS finding
+
+§8.35 的待拍板项定案为「独立 hygiene 通道」。`tt_no_policy` /
+`tt_policy_unused` 是页面级配置观察:一个只有 `innerHTML='<b>hi</b>'` 字面量
+的页面照样报 `no_policy`(实测 medium),真污点流页面也会在同一条 high 旁边
+附带同一提示。它们进报告,但不进 XSS 判定。
+
+- `Finding` 增加 `category` 字段,默认 `"xss"`(在唯一构造入口 `__init__`
+  设默认,约 40 个构造点不必逐个改,新 finding 不会静默进错通道)。
+- `trusted_types_no_policy` / `trusted_types_policy_unused` →
+  `category="hygiene"`;`trusted_types_taint_flow` /
+  `trusted_types_policy_bypass` 仍是 XSS。
+- runner:`_is_detected` 三处过滤 hygiene(safe FP、vulnerable `want_types`、
+  最终 relevant)。缺 `category` 的旧产物按 `"xss"` 计,行为与修前逐位一致
+  (有测试钉住)。
+- 报告:JSON 加 `xss_count` / `hygiene_count`(不用 `finding_count`,避免与
+  MCP/REST 的「全部条目」语义撞名),`findings` 保留全部条目;HTML 加
+  hygiene 卡片与行内 badge;CSV 在**末尾**追加 `category` 列(前缀不变);
+  SARIF / JUnit 不导出 hygiene(前者是告警面板,后者是 CI 判词);
+  Markdown 单列 `## Hygiene Notes` 节。
+- MCP:`_compact_finding` 保留 `category`,结果加 `hygiene_count`,两个
+  outputSchema 同步。REST 的 `hygiene_count` 未加(涉及 SQLite schema
+  迁移),但 findings 已带 `category`,客户端可自行区分。
+
+**测量**:端到端起一个只有 `innerHTML='<b>hello</b>'` 的 safe 页面,扫描产出
+1 条 `trusted_types_no_policy`(medium, category=hygiene),runner 判
+`(False, 0)`。**benchmark 靶场恢复真实形状**:`_CLOBBER_SCRIPT` 从
+`dl.href = cfg.textContent` 改回 `dl.innerHTML = cfg.textContent`——它当初
+就是为躲开 TT 层才写成 href(§8.35 记的「改被测物让门禁过」)。三条 clobber
+case 复测:pos-clobber-01 **TP**、neg-clobber-01 **TN**、neg-clobber-02 **TN**。
+
+**门禁(2026-12-04,venv + playwright,`--quick --strict-gate`)**:sync
+**36/0/28/0、0 SKIP、146.1s/330s PASSED**;async **36/0/27/0、1 SKIP
+(`neg-stored-02`,sync-only)、211.7s/350s PASSED**,FP0/FN0/ERROR0 双绿。
+async 首跑 471.5s 判 FAILED,逐例耗时之和只有 201.4s(低于 sync 口径下的
+HEAD),差额 270s 全部落在两次重试上:`pos-attr-04` 2 次、`neg-worker-01`
+1 次,各吃满 90s 单例超时后重试成功。同树复跑 211.7s、零重试,HEAD 同机
+A/B(`stash` 后跑 8d4e1ae)**211.8s、36/0/27/0**,逐例 `scan_time_s`
+之和 211.8s——即 471.5s 是浏览器超时重试的环境抖动,不是本轮的墙钟回归;
+重试时间不进逐例耗时、却进性能预算,这个口径差如实记在 §8.42。
+**环境纪律**:本轮首次误用 WorkBuddy 自带 Python 3.13(无 playwright)跑出
+`pos-dom-01` FN,换项目 venv 后同例 TP——「别在缺依赖的环境里下结论」再次
+兑现,该次误跑不作为证据。
+
+**守卫**:`tests/test_phase411_hygiene_channel.py` 12 例(默认通道、TT 映射、
+runner 三路过滤、旧产物兼容、JSON/CSV/JUnit/SARIF/Markdown/HTML)。
+**变异**:删默认 category → 3 红;删 runner safe 过滤 → 1 红;两次均字节还原
+后 12 绿。**待办**:REST 的聚合 `hygiene_count`(findings 以 JSON TEXT 入库,
+`category` 已随条目往返,客户端可自行统计;只有服务端聚合列需要迁移)。
+
 ### Fixed(2026-12-04,Phase 410):全量门修前 4 红收口——jar 硬访问、UTF-7 过时载体、环境 stderr
 
 把「全量门口径从 2026-11-04 的 274 文件刷新到当前树」先当测量做:修前

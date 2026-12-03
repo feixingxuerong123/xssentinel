@@ -298,6 +298,14 @@ _DEFAULT_TRANSFORMS = [
 
 class Finding:
     def __init__(self, **kw):
+        # Phase 411: every finding belongs to one of two channels.  "xss" is
+        # an XSS claim (what the scanner is for); "hygiene" is a page-level
+        # configuration observation that is not evidence of an XSS -- the
+        # Trusted Types `no_policy` / `policy_unused` notes are the first
+        # members.  Defaulting here (not at each of the ~40 construction
+        # sites) is what makes the default exhaustive: a new finding cannot
+        # silently join the wrong channel.
+        kw.setdefault("category", "xss")
         self.data = kw
 
     def to_dict(self):

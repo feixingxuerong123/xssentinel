@@ -648,6 +648,7 @@ _TOOL_SCAN_OUTPUT = {
         "waf": {"type": ["string", "null"]},
         "finding_count": {"type": "integer"},
         "total_findings": {"type": "integer"},
+        "hygiene_count": {"type": "integer"},
         "truncated": {"type": "boolean"},
         "truncation_hint": {"type": ["string", "null"]},
         # Phase 376: the budget the runner ACTUALLY used, after folding in
@@ -852,6 +853,7 @@ _TOOL_SCAN_STATUS_OUTPUT = {
         "error": {"type": ["string", "null"]},
         "finding_count": {"type": "integer"},
         "total_findings": {"type": "integer"},
+        "hygiene_count": {"type": "integer"},
         "truncated": {"type": "boolean"},
         "truncation_hint": {"type": ["string", "null"]},
         "requests_made": {"type": "integer"},
@@ -1204,7 +1206,7 @@ def _compact_finding(f: dict) -> dict:
     evidence are the verdict.  Long free-text fields are clipped to keep one
     finding from outweighing the whole report.
     """
-    keep = ("type", "url", "method", "param", "context", "payload",
+    keep = ("type", "category", "url", "method", "param", "context", "payload",
             "severity", "confidence", "evidence_class", "detail",
             "evidence", "transform", "param_in")
     out: dict = {}
@@ -1461,6 +1463,13 @@ def run_scan_tool(args: dict, cancel_event=None, emit=None) -> dict:
                             oob_collect=False)
         scanner.dedup()
         total_findings = len(scanner.findings)
+        # Phase 411: hygiene notes (TT no_policy / policy_unused) stay in the
+        # result but are counted separately -- an agent must not report
+        # "N findings" when some of them are page-configuration notes.
+        hygiene_total = sum(
+            1 for f in scanner.findings
+            if (f.to_dict() if hasattr(f, "to_dict") else dict(f)).get(
+                "category") == "hygiene")
         findings = [_compact_finding(f.to_dict() if hasattr(f, "to_dict")
                                      else dict(f))
                     for f in scanner.findings][:_MAX_FINDINGS]
@@ -1482,6 +1491,7 @@ def run_scan_tool(args: dict, cancel_event=None, emit=None) -> dict:
         "waf": getattr(scanner, "waf_name", None),
         "finding_count": len(findings),
         "total_findings": total_findings,
+        "hygiene_count": hygiene_total,
         "truncated": truncated,
         "truncation_hint": _TRUNCATION_HINT if truncated else None,
         # Phase 376: what the runner ACTUALLY used (after min(client,

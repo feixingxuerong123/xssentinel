@@ -239,6 +239,11 @@ _BASE_RULES = """
  .badge{display:inline-block;padding:1px 7px;border-radius:4px;font-size:10px;
         background:var(--accent-weak);color:var(--accent);margin:1px 3px 1px 0;
         font-weight:600;letter-spacing:.2px}
+ /* Phase 411: hygiene channel -- visibly a note, not an XSS claim. */
+ .badge-hygiene{background:transparent;color:var(--text-muted);
+        border:1px solid var(--border-strong)}
+ .card.hygiene{border-top-color:var(--border-strong)}
+ .card.hygiene .n{color:var(--text-muted)}
  .poc code{display:block;white-space:pre-wrap;word-break:break-all;margin-bottom:4px}
  .poc details{margin-top:4px}
  .poc pre{max-height:180px}

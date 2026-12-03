@@ -291,10 +291,15 @@ def build_html(findings: list, target: str, meta: dict) -> str:
         # data-sev / data-type drive the toolbar filters; the per-cell
         # data-val weights drive column sorting.  With JS disabled the rows
         # render identically -- the attributes are inert metadata.
+        # Phase 411: the category badge is the visible half of the hygiene
+        # channel -- same table, visibly not an XSS claim.
+        _catv = d.get("category", "xss")
+        cat_badge = ('<span class="badge badge-hygiene">hygiene</span>'
+                     if _catv == "hygiene" else "")
         rows.append(f"""
-        <tr class="{hclass}" data-sev="{_esc(sev)}" data-type="{_esc(d.get('type'))}">
+        <tr class="{hclass}" data-sev="{_esc(sev)}" data-type="{_esc(d.get('type'))}" data-category="{_esc(_catv)}">
           <td>{i}</td>
-          <td>{_esc(d.get('type'))}</td>
+          <td>{_esc(d.get('type'))}{cat_badge}</td>
           <td>{_esc(d.get('url'))}</td>
           <td>{_esc(d.get('method'))}</td>
           <td>{_esc(d.get('param'))}</td>
@@ -317,6 +322,14 @@ def build_html(findings: list, target: str, meta: dict) -> str:
         if s in counts:
             counts[s] += 1
     total = len(findings)
+    # Phase 411: two channels, counted separately.  `hygiene` findings are
+    # page-configuration notes (TT no_policy / policy_unused); they remain in
+    # the table -- dropping them would hide a real hardening gap -- but they
+    # are never counted as XSS findings.
+    def _cat(f):
+        return (f.data if hasattr(f, "data") else f).get("category", "xss")
+
+    hygiene_total = sum(1 for f in findings if _cat(f) == "hygiene")
 
     # Triage chrome -- severity chips + type select + text search + sort.
     # Progressive enhancement only: rendered when there is something to
@@ -393,6 +406,14 @@ def build_html(findings: list, target: str, meta: dict) -> str:
     except Exception as e:
         _log.debug("ai section build failed: %s", e)
 
+    # Phase 411: the hygiene count gets its own card (and only when non-zero)
+    # so "3 findings" can never be read as "3 XSS" on a page whose three
+    # entries are one real flow plus two TT configuration notes.
+    hygiene_card = (
+        f'<div class="card hygiene"><div class="n">{hygiene_total}</div>'
+        f'<div class="lbl">Hygiene</div></div>'
+        if hygiene_total else "")
+
     return f"""<!doctype html>
 <html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -411,6 +432,7 @@ def build_html(findings: list, target: str, meta: dict) -> str:
   <div class="card high"><div class="n">{counts['high']}</div><div class="lbl">High</div></div>
   <div class="card med"><div class="n">{counts['medium']}</div><div class="lbl">Medium</div></div>
   <div class="card low"><div class="n">{counts['low']}</div><div class="lbl">Low</div></div>
+  {hygiene_card}
 </div>
 {sevbar_html}
 {ai_section}
@@ -453,6 +475,14 @@ def scan_status(meta: dict) -> str:
 
 
 def build_json(findings: list, target: str, meta: dict) -> str:
+    # Phase 411: split the count by channel.  Every entry stays in
+    # `findings` (with its own `category`), so nothing disappears from the
+    # export; the two counts keep "3 findings" from being read as "3 XSS".
+    def _cat(f):
+        return (f.data if hasattr(f, "data") else f).get("category", "xss")
+
+    hygiene_count = sum(1 for f in findings if _cat(f) == "hygiene")
+    xss_count = len(findings) - hygiene_count
     out = {
         "tool": "XSSentinel",
         "target": target,
@@ -494,6 +524,12 @@ def build_json(findings: list, target: str, meta: dict) -> str:
         # indistinguishable from a real async run -- same fields, same exit 0.
         "engine": meta.get("engine"),
         "engine_fallback_reason": meta.get("engine_fallback_reason"),
+        # Phase 411: `xss_count` (not `finding_count`) because the MCP/REST
+        # surfaces already use `finding_count` for "every entry returned".
+        # Two different meanings under one name is how "3 findings" starts
+        # lying; this export says exactly which channel it is counting.
+        "xss_count": xss_count,
+        "hygiene_count": hygiene_count,
         "findings": [f.data if hasattr(f, "data") else f for f in findings],
     }
     # Phase 20-3: include coverage data when a tracker is supplied.
@@ -517,8 +553,12 @@ def build_csv(findings: list, target: str, meta: dict) -> str:
     import csv
     import io
     buf = io.StringIO()
+    # Phase 411: `category` is appended, not inserted -- existing consumers
+    # key on the leading column order, and a new column at the end is the
+    # only additive shape.
     cols = ["type", "url", "method", "param", "context", "payload",
-            "transform", "severity", "confidence", "detail", "poc_curl", "poc_url"]
+            "transform", "severity", "confidence", "detail", "poc_curl",
+            "poc_url", "category"]
     w = csv.writer(buf)
     w.writerow(cols)
     for f in findings:
@@ -529,7 +569,7 @@ def build_csv(findings: list, target: str, meta: dict) -> str:
             d.get("param", ""), d.get("context", ""),
             d.get("payload", ""), ",".join(d.get("transform") or []),
             d.get("severity", ""), d.get("confidence", ""), d.get("detail", ""),
-            poc.get("curl", ""), poc.get("url", ""),
+            poc.get("curl", ""), poc.get("url", ""), d.get("category", "xss"),
         ])
     return buf.getvalue()
 
@@ -635,7 +675,13 @@ def build_sarif(findings: list, target: str, meta: dict) -> str:
     }
     results = []
     seen_rule_types: set[str] = set()  # finding types that appeared
-    for f in findings:
+    # Phase 411: SARIF feeds code-scanning dashboards, where every result is
+    # an alert someone must triage.  A TT configuration note is not an alert;
+    # hygiene stays in the human/JSON/CSV report.
+    xss_findings = [f for f in findings
+                    if (f.data if hasattr(f, "data") else f).get(
+                        "category", "xss") != "hygiene"]
+    for f in xss_findings:
         d = f.data if hasattr(f, "data") else f
         sev = d.get("severity", "info")
         ftype = d.get("type", "reflected")
@@ -738,15 +784,21 @@ def build_junit(findings: list, target: str, meta: dict) -> str:
     """
     from xml.sax.saxutils import escape as xml_escape
 
-    total = len(findings)
-    failures = sum(1 for f in findings
+    # Phase 411: a CI test result is a verdict, not a page audit.  Hygiene
+    # notes are not test cases -- including them would show "tests: 3" for
+    # one real finding plus two configuration notes.
+    xss_findings = [f for f in findings
+                    if (f.data if hasattr(f, "data") else f).get(
+                        "category", "xss") != "hygiene"]
+    total = len(xss_findings)
+    failures = sum(1 for f in xss_findings
                    if (f.data if hasattr(f, "data") else f).get("severity")
                    in ("high", "critical"))
     errors = 0  # XSS findings are failures, not errors
     skipped = 0
 
     cases: list[str] = []
-    for i, f in enumerate(findings, 1):
+    for i, f in enumerate(xss_findings, 1):
         d = f.data if hasattr(f, "data") else f
         ftype = d.get("type", "unknown")
         param = d.get("param") or "(none)"
@@ -862,9 +914,17 @@ def build_markdown(findings: list, target: str, meta: dict) -> str:
         )
 
     # Summary counts.
+    # Phase 411: split the two channels before counting.  A PR comment that
+    # says "3 findings" when one is a real flow and two are TT configuration
+    # notes is the exact ambiguity this channel exists to remove.
+    def _fcat(f):
+        return (f.data if hasattr(f, "data") else f).get("category", "xss")
+
+    xss_findings = [f for f in findings if _fcat(f) != "hygiene"]
+    hygiene_findings = [f for f in findings if _fcat(f) == "hygiene"]
     by_severity: dict[str, int] = {}
     by_type: dict[str, int] = {}
-    for f in findings:
+    for f in xss_findings:
         d = f.data if hasattr(f, "data") else f
         sev = d.get("severity", "info")
         ftype = d.get("type", "unknown")
@@ -885,7 +945,10 @@ def build_markdown(findings: list, target: str, meta: dict) -> str:
         f"**Generated:** {meta.get('generated', '')}  ",
         f"**Requests:** {meta.get('requests', 0)}  ",
         f"**WAF:** {meta.get('waf', 'none detected')}  ",
-        f"**Findings:** {len(findings)} ({sev_summary})\n",
+        f"**Findings:** {len(xss_findings)} ({sev_summary})"
+        + (f" + {len(hygiene_findings)} hygiene note(s)"
+           if hygiene_findings else "")
+        + "\n",
         f"**By type:** {type_summary}\n",
     ]
     # AI narrative goes right after the summary block, before the raw table:
@@ -898,7 +961,7 @@ def build_markdown(findings: list, target: str, meta: dict) -> str:
         "|---|----------|------|-----|-------|---------|",
     ])
 
-    for i, f in enumerate(findings, 1):
+    for i, f in enumerate(xss_findings, 1):
         d = f.data if hasattr(f, "data") else f
         sev = d.get("severity", "info")
         ftype = d.get("type", "?")
@@ -915,7 +978,7 @@ def build_markdown(findings: list, target: str, meta: dict) -> str:
 
     # Per-finding detail sections.
     lines.append("\n## Details\n")
-    for i, f in enumerate(findings, 1):
+    for i, f in enumerate(xss_findings, 1):
         d = f.data if hasattr(f, "data") else f
         sev = d.get("severity", "info")
         ftype = d.get("type", "?")
@@ -947,6 +1010,19 @@ def build_markdown(findings: list, target: str, meta: dict) -> str:
             lines.append(f"  {fence}bash")
             lines.append(f"  {poc_curl}")
             lines.append(f"  {fence}")
+        lines.append("")
+
+    # Phase 411: hygiene notes get their own section, after the XSS detail,
+    # explicitly labelled as configuration observations.
+    if hygiene_findings:
+        lines.append("\n## Hygiene Notes\n")
+        lines.append("Page-configuration observations — not XSS findings.\n")
+        for f in hygiene_findings:
+            d = f.data if hasattr(f, "data") else f
+            lines.append(
+                f"- **{_md_cell(d.get('type', '?'))}** on "
+                f"`{_md_cell(d.get('url', ''))}`: "
+                f"{_md_cell(d.get('detail') or '')}")
         lines.append("")
 
     return "\n".join(lines)

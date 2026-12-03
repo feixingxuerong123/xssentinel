@@ -1844,17 +1844,21 @@ def m_pshift_safe(v: str, ctx: dict) -> tuple:
 
 _STRIP_TAGS_RE = re.compile(r"<[^>]*>")
 
-# getElementById('cfg') -> js ref; `download.href = ...` -> sink.
-# The sink is deliberately NOT innerHTML/outerHTML/document.write: those
-# put the page in the Trusted Types layer's line of fire, which then
-# reports `trusted_types_no_policy` (medium) on the SAFE twin and trips
-# the zero-finding gate.  A clobbered value flowing into a link href is
-# equally realistic (javascript: URL lands on the target element) and does
-# not drag an unrelated layer into the case.
+# getElementById('cfg') -> js ref; `download.innerHTML = ...` -> sink.
+# Phase 411: the sink is innerHTML again.  Through Phase 410 this script
+# deliberately used `dl.href = cfg.textContent` because innerHTML put the
+# page in the Trusted Types layer's line of fire, which reported
+# `trusted_types_no_policy` (medium) on the SAFE twins and tripped the
+# zero-finding gate -- i.e. the target was shaped to dodge a layer instead
+# of modelling a real page.  Now that TT no_policy is a hygiene finding
+# (reported, never scored as XSS), the realistic sink can come back:
+# measured end-to-end, a literal innerHTML page yields one medium
+# `trusted_types_no_policy` with category=hygiene and the scorer returns
+# (False, 0) on a safe case.
 _CLOBBER_SCRIPT = ("<script>"
                    "var cfg = document.getElementById('cfg');"
                    "var dl = document.getElementById('download');"
-                   "dl.href = cfg ? cfg.textContent : '#';"
+                   "dl.innerHTML = cfg ? cfg.textContent : '';"
                    "</script>")
 
 
