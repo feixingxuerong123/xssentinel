@@ -55,8 +55,22 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 - 新增检测层必须**同时**注册 `coverage.LAYERS` 与 `layer_coverage` 矩阵(Phase 187/192 两次被门禁抓到的同一课)。
 
-## 当前状态(2026-12-01)
+## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 410(2026-12-04,全量门 4 红收口)**:
+  把「全量门口径从 2026-11-04 的 274 文件刷新到当前树」先当测量做:修前
+  `run_all_batched.py --jobs 4` **326/330**,4 个失败文件。三类定因:
+  ① Phase 409 回归 8 例——`_scan_raw` 硬访问 `session.cookie_jar`,
+  测试替身没有该属性,`_CountingSession.__getattr__` 转发后 `AttributeError`,
+  scan 在首请求前死;修 `getattr(session, "cookie_jar", None)`,与 Phase 409
+  自己写的「jar 缺失非致命」对齐。② Phase 408 判定变更后过时载体 2 例——
+  `test_phase362` 的 UTF-7 正例用 `div[onstart]`,而 408 已用真 Chromium
+  定它 inert;换 `onclick`,gate 判据与负例不变。③ 环境 stderr 污染 2 例——
+  `test_phase360_cli_compat` 断言 `--version` stderr 为空,而 `PYTHONPATH`
+  注入的 sitecustomize 每次启动写 PermissionError;清空后转绿,产品/测试不改。
+  变异 3/3(`getattr` → 硬访问:8 红;字节还原:23 绿)。门禁修后
+  **330/330 全绿,exit 0**,470s,**skip 13 例 / 6 文件**(2 个整文件零贡献)、
+  0 个文件需要单跑复验;证据 `full_gate_20261204{,_after}.log`。
 - **[Unreleased] / Phase 409(2026-11-26 / 12-01,async headless 重放继承 live jar)**:
   按 Phase 403 自己写的「要改须先拿认证靶场 A/B 量出真漏报」执行了同宿主对照,
   把「aiohttp/requests 架构差异」定谳**收窄**为可修缺口:async 每 scan_target
@@ -1087,16 +1101,17 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
   仍由同文件 ≤520 预算测试钉住。
 - benchmark strict 64 例切片双引擎 F1=1.0(async 的 1 个 SKIP 是 manifest
   声明 sync-only 的 `neg-stored-02`);27 控制例双引擎 0/27 FP。
-- 最近全量分批门禁(2026-11-04 凌晨,本树,`--jobs 4`;当晚机器持续抖动,
-  四轮中以此轮为引用口径):**271/274 文件 in-gate 绿,exit 3**,1412s;
-  **skip 69 个 / 18 文件**(5 个整文件零贡献)。3 红全是环境形态(TIMEOUT×2
-  撞 per-file 1080s 预算 + fixture ReadTimeout),单文件复跑全绿且快:
-  `test_phase196_csp_delivery` 21 passed/10.3s、`test_phase193` 10
-  passed/17.9s、`test_sitemap_input` 9 passed/11.6s。合计 **274/274 文件绿**
-  (271 in-gate + 3 单跑),引用时两组数一起报。前一轮 272/274 受 vuln-agent
-  并发污染不引用;另有一轮 runner 本体无总结退出(exit 1、无 _timings,
-  stderr 未捕获,当晚仅一次)。与 2026-11-02 的 268 文件/620s/13 skip
-  **不是同一机器状态**,不作商引用。
+- 最近全量分批门禁(2026-12-04,Phase 410 树,`--jobs 4`,清空 `PYTHONPATH`
+  以排除 WorkBuddy shim 的 stderr 污染):**330/330 文件全绿,exit 0**,470s;
+  **330 文件 in-gate 绿**、**0 个文件需要单跑复验**;
+  **skip 13 个 / 6 文件**(2 个整文件零贡献)。
+  修前同一脚本 326/330、4 红:Phase 409 的 jar 硬访问 8 例
+  (`test_async_budget` 5 + `test_async_hidden_param_mining` 3)、Phase 408 后
+  UTF-7 测试载体过时 2 例(`test_phase362`)、环境 stderr 污染 2 例
+  (`test_phase360_cli_compat`)。证据
+  `benchmark/results/full_gate_20261204.log`(修前)与
+  `full_gate_20261204_after.log`(修后)。旧口径 2026-11-04 的
+  274/274(271 in-gate + 3 单跑)/69 skip/1412s 是历史,不再以现在时引用。
 - CI(`.github/workflows/ci.yml`):7 个 job(6 个 ubuntu-latest +
   `windows-smoke` 走 windows-latest)—— tests(全量分批 + ruff)、drills(双引擎
   strict 切片周轮转 + range2–6 门禁;range7 走 tests job 的 pytest 契约测试)、

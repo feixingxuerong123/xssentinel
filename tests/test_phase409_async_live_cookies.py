@@ -90,7 +90,11 @@ def test_replay_call_passes_finding_url_to_cookie_filter():
 
 def test_active_jar_is_installed_and_cleared_around_scan_target_session():
     source = _SCANNER.read_text(encoding="utf-8")
-    assert "self._active_cookie_jar = session.cookie_jar" in source
+    # Phase 410: the assignment must go through getattr -- a hard
+    # ``session.cookie_jar`` kills every scan whose session stand-in has no
+    # jar (measured: test_async_budget 5 failures, hidden_param_mining 3).
+    jar_assign = 'self._active_cookie_jar = getattr(session, "cookie_jar", None)'
+    assert jar_assign in source
     assert "self._active_cookie_jar = None" in source
     # The assignment must be inside the real ClientSession block, and the
     # clearing assignment must be in a finally, not a success-only tail.
@@ -99,7 +103,7 @@ def test_active_jar_is_installed_and_cleared_around_scan_target_session():
                if isinstance(node, ast.AsyncFunctionDef)
                and node.name == "_scan_raw")
     segment = ast.get_source_segment(source, raw) or ""
-    assert segment.index("self._active_cookie_jar = session.cookie_jar") < \
+    assert segment.index(jar_assign) < \
         segment.index("async with session.request")
     assert "finally:" in segment
     assert segment.rfind("self._active_cookie_jar = None") > \

@@ -16,6 +16,41 @@
 
 ## [Unreleased]
 
+### Fixed(2026-12-04,Phase 410):全量门修前 4 红收口——jar 硬访问、UTF-7 过时载体、环境 stderr
+
+把「全量门口径从 2026-11-04 的 274 文件刷新到当前树」先当测量做:修前
+`tests/run_all_batched.py --jobs 4` 得 **326/330**,4 个失败文件。逐个定因,
+三个形状、两类真问题:
+
+- **Phase 409 引入的回归(8 例)**:`async_scanner.py` 在 `_scan_raw` 入口写
+  `self._active_cookie_jar = session.cookie_jar`。真 aiohttp ClientSession
+  必有 `cookie_jar`,但测试替身(`_FakeSession` / `_Session`)没有,
+  `_CountingSession.__getattr__` 转发后抛 `AttributeError`,scan 在首个请求前
+  就死——与 Phase 409 自己写的「jar 缺失/已关闭非致命」矛盾。修:
+  `getattr(session, "cookie_jar", None)`。失败:`test_async_budget` 5 例、
+  `test_async_hidden_param_mining` 3 例。
+- **Phase 408 判定变更后的过时载体(2 例)**:`test_phase362` 的 UTF-7 正例用
+  `<div +ADw-marquee onstart=...>` 作载体;Phase 408 已用真 Chromium 把
+  `div[onstart]` 定为 inert,该载体再也不可能 confirmed。换 Chromium 真正
+  支持的 `onclick`(UTF-7 序列仍在 value 里,gate 判据不变);负例(无 charset
+  拒绝)与 meta/header 两个正例行为逐位保持。
+- **环境 stderr 污染(2 例,非产品缺陷)**:`test_phase360_cli_compat` 断言
+  `--version` 的 stderr 为空,而本次运行环境的 `PYTHONPATH` 注入了一个
+  sitecustomize,每次启动都往 stderr 写 PermissionError。清空 `PYTHONPATH`
+  后 2 例转绿,产品与测试均不改。
+
+**变异对照**:`getattr(..., None)` → `session.cookie_jar`,mutant 8 红
+(`test_async_budget` + `test_async_hidden_param_mining`),字节还原后 23 绿。
+**守卫**:Phase 409 的源码文本断言同步到新写法(并保留「赋值在 ClientSession
+块内、清理在 finally」的顺序断言)。
+
+**门禁(2026-12-04,本树,`--jobs 4`,清空 PYTHONPATH)**:修前 **326/330,
+exit 4**,502s;修后 **330/330 全绿,exit 0**,470s,**skip 13 例 / 6 文件**
+(2 个整文件零贡献)、0 个文件需要单跑复验。证据
+`benchmark/results/full_gate_20261204.log`(修前)与
+`full_gate_20261204_after.log`(修后)。**不宣称「274 口径仍然有效」**:
+旧口径是 2026-11-04 的历史,新口径带日期替换。
+
 ### Fixed(2026-11-26 / 12-01,Phase 409):async headless 重放继承 URL 作用域 live jar
 
 Phase 403 把 async/sync cookie「不等价」定谳为 **aiohttp/requests 会话生命周期

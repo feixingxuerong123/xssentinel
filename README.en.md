@@ -93,12 +93,13 @@ comparisons below are against OSS tools (dalfox / nuclei) only. See
   27 control cases give 0 FP on both engines.
 - **Full gate**: every `test_*.py` runs file-by-file (`--jobs 4`) with its own
   timeout and one retry (failure evidence survives the run). The current
-  reference run is **274/274 files effectively green** — 271 in-gate green
-  plus 3 environment-timeout files green on standalone rerun — with
-  **69 skips across 18 files (5 whole files contributed nothing)**, 1412 s,
-  exit 3; the two counts and the skip count are always reported together.
-  Guards such as the architecture line caps and the broad-except ratchet are
-  mutation-tested (red → restore → green).
+  reference run (2026-12-04, Phase 410 tree) is **330/330 files green**:
+  **330 in-gate green**, **0 files needed a standalone rerun**, with
+  **13 skips across 6 files (2 whole files contributed nothing)**, **470 s**,
+  **exit 0**; the two counts and the skip count are always reported together,
+  and "a whole file skipped but still counted green" is never dressed up as
+  "everything ran". Guards such as the architecture line caps and the
+  broad-except ratchet are mutation-tested (red → restore → green).
 - **Independent target**: the official XSSMaze target + official runner scoring
   three tools on the same cases; artifacts ship with the repo (see below).
 

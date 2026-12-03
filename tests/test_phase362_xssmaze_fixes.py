@@ -89,8 +89,16 @@ class TestBuildTestUrlWholeSegment:
 # --------------------------------------------------------------------------
 
 def _utf7_page(token: str) -> str:
-    return ("<div +ADw-marquee onstart=alert+ACg-+ACc-" + token
-            + "+ACc-+ACk-+AD4->hi</div>")
+    # Phase 410: the carrier used to be ``<div +ADw-marquee onstart=...>``.
+    # Phase 408 measured div[onstart] as non-executing in a real Chromium
+    # (INERT_HANDLER_PAIRS), so that shape is inert whatever the charset and
+    # can no longer exercise this gate's positive arm -- the test was
+    # asserting a verdict the product had deliberately stopped making.
+    # ``onclick`` is a handler Chromium does support; the UTF-7 sequence
+    # still rides the value, which is exactly what the gate keys on.  The
+    # negative arm is unchanged: with no declared charset it still refuses.
+    return ("<div onclick=alert+ACg-+ACc-" + token
+            + "+ACc-+ACk->hi</div>")
 
 
 class TestVerifierUtf7CharsetGate:

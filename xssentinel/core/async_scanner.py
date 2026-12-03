@@ -626,7 +626,17 @@ class AsyncScanner(AsyncHeadlessVerifyMixin, AsyncDetectionLayersMixin,
                 # findings are yielded for headless replay.  The generator is
                 # suspended at each yield, so this session is still open; the
                 # finally below clears it on every exit path.
-                self._active_cookie_jar = session.cookie_jar
+                #
+                # Phase 410: attribute access must tolerate sessions that have
+                # no jar at all.  A real aiohttp ClientSession always carries
+                # one, but test doubles (and any non-aiohttp stand-in) do not,
+                # and ``_CountingSession.__getattr__`` forwards straight into
+                # them -- the hard access turned "jar missing is non-fatal"
+                # (this phase's own contract) into an AttributeError that
+                # killed the scan before its first request.  Measured by the
+                # full gate: test_async_budget (5 failures) and
+                # test_async_hidden_param_mining (3 failures) both died here.
+                self._active_cookie_jar = getattr(session, "cookie_jar", None)
                 # Phase 200: a real aiohttp transport is now active, so the
                 # thread-offloaded sync layers (L7 advanced params, crawl
                 # mining, transport layers) may use their sync Requester.
