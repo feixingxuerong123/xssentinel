@@ -8,7 +8,11 @@ it would be killed around combination 50 with no baseline written.
 
 Kept without the "_" prefix: this is the supported way to run the net here.
 
-Run:  C:/Python39/python.exe dev/fn_net_run.py [--sinks none,dom] [--top 3]
+Run:  .venv/Scripts/python.exe dev/fn_net_run.py [--sinks none,dom] [--top 3]
+
+Use the project venv (Python >=3.10): benchmark.runner spawns scans with
+``sys.executable``.  A 3.9 launcher makes every scan subprocess die at import
+and the net silently records a wall of false FNs with requests=0.
 """
 import os
 import pathlib
