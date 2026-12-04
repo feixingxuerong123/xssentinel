@@ -91,12 +91,15 @@ comparisons below are against OSS tools (dalfox / nuclei) only. See
 - **Full matrix**: the 194-case strict gate on both engines exits 0 —
   sync `TP113/FP0/TN81/FN0` (0 SKIP), async `TP107/FP0/TN75/FN0` (12 SKIP);
   27 control cases give 0 FP on both engines.
-- **Full gate**: every `test_*.py` runs file-by-file (`--jobs 4`) with its own
+- **Full gate**: every `test_*.py` runs file-by-file (`--jobs N`) with its own
   timeout and one retry (failure evidence survives the run). The current
-  reference run (2026-12-04, Phase 410 tree) is **330/330 files green**:
-  **330 in-gate green**, **0 files needed a standalone rerun**, with
-  **13 skips across 6 files (2 whole files contributed nothing)**, **470 s**,
-  **exit 0**; the two counts and the skip count are always reported together,
+  reference run (2026-12-04, Phase 419 tree `2b607cf`, `--jobs 2`) is
+  **332/332 files green**: **332 in-gate green**,
+  **0 files needed a standalone rerun**, with
+  **22 skips across 11 files (4 whole files contributed nothing)**, **1878 s**, **exit 0**; the same `--jobs 2` dial produced 331/332 earlier on
+  the same wall clock (`test_dom_sink_matrix` timed out in-batch, passed alone),
+  so an in-batch browser red is re-checked standalone and never scored as a
+  regression. The two counts and the skip count are always reported together,
   and "a whole file skipped but still counted green" is never dressed up as
   "everything ran". Guards such as the architecture line caps and the
   broad-except ratchet are mutation-tested (red → restore → green).

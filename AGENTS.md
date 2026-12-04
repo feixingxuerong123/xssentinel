@@ -69,6 +69,26 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 420(2026-12-04,全量门原生 PASSED + 口径刷新)**:Phase 419
+  之后的首轮全量门(树 `2b607cf`,工作树干净,`--jobs 2`、scratch 重定向、关
+  tmp_path 清理):**332/332 文件全绿**、**332 文件 in-gate 绿**、**0 个文件需要
+  单跑复验**、**skip 22 个 / 11 文件**(其中 **4 个整文件零贡献**:
+  `test_oracle_default_sent` / `phase309_polyglot_order` /
+  `phase310_async_param_coverage` / `stored_e2e_acceptance`)、墙钟 **1878s**、
+  **exit 0**。这是 411–419 九轮重构后的首个**原生 PASSED**(此前每轮都是「等效
+  331/332,不宣称原生」)。
+  **同档位红绿对照(本轮最硬的证据)**:`2056ae4` 记录的 jobs=2 是 331/332、
+  1846s、唯一红 `test_dom_sink_matrix`(批内 2×540s 超时,单跑 176s);本轮**同
+  配置、同墙钟(+1.7%)、零失败** ⇒ 批内浏览器红是**环境抖动**,不是产品回归。
+  此前只能靠「失败 case 单跑复验干净」间接推断,现在是同配置下红绿各一次的直
+  接对照。
+  **不宣称门禁已稳定**:一次绿不证明下次也绿;`2056ae4` 提的「playwright 文件
+  独立串行阶段」仍是**未实现候选**,本轮不为它背书,也不因这次绿就删掉那条。
+  **口径刷新**:README 中英 / 本文件 / `tests/test_doc_gate_parity.py` 四处的
+  330/330 全套换成 332/332 全套,旧口径(330/330、13 skips/6 文件、
+  2 整文件零贡献)**进 `_STALE_LIVE_CLAIMS`**,再以现在时出现即红。
+  注:本轮**不改产品代码**;Phase 410 的 330/330 历史记录保留在本节下方,不作修
+  改。
 - **[Unreleased] / Phase 419(2026-12-04,mcp_server 拆 schema)**:`mcp_server.py`
   3234 → **2477**,搬出 `mcp_schemas.py`(809:全部输入/输出 Schema、
   `TOOL_DEFINITIONS`、`_INSTRUCTIONS`、三段导入期装饰循环)。按**连续行区间**

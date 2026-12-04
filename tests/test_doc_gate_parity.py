@@ -28,13 +28,13 @@ _EVIDENCE = "AGENTS.md"
 # (事实标识, 中文精确短语, 英文精确短语)。改门禁口径时四个文件一起改,
 # 并同步本表;不要为了让门变绿而删条目 —— 条数由下面的断言钉住。
 _GATE_FACTS = (
-    ("330/330", "**330/330 文件全绿**", "**330/330 files green**"),
-    ("330 in-gate", "**330 文件 in-gate 绿**", "330 in-gate green"),
+    ("332/332", "**332/332 文件全绿**", "**332/332 files green**"),
+    ("332 in-gate", "**332 文件 in-gate 绿**", "332 in-gate green"),
     ("0 standalone", "**0 个文件需要单跑复验**",
      "0 files needed a standalone rerun"),
-    ("13 skips", "**skip 13 例 / 6 文件", "**13 skips across 6 files"),
-    ("2 whole files", "2 个整文件零贡献", "2 whole files contributed nothing"),
-    ("470s", "**470s**", "**470 s**"),
+    ("22 skips", "**skip 22 例 / 11 文件", "**22 skips across 11 files"),
+    ("4 whole files", "4 个整文件零贡献", "4 whole files contributed nothing"),
+    ("1878s", "**1878s**", "**1878 s**"),
 )
 
 # 曾经为真、随后腐烂的现在时口径。再出现即意味着文档与证据又一次脱节:
@@ -47,6 +47,14 @@ _STALE_LIVE_CLAIMS = (
     "271 in-gate",
     "69 skips across 18 files",
     "skip 69 例 / 18 文件",
+    # Phase 410 的 330 全套被 Phase 420 的 332 全套取代(2026-12-04):
+    "330/330",
+    "330 文件 in-gate 绿",
+    "330 in-gate green",
+    "13 skips across 6 files",
+    "skip 13 例 / 6 文件",
+    "2 whole files contributed nothing",
+    "2 个整文件零贡献",
 )
 
 
@@ -68,12 +76,12 @@ def test_gate_figures_agree_with_runtime_evidence():
     """只改 README 不改 AGENTS.md(或反过来)都要红。"""
     evidence = _read(_EVIDENCE)
     for needle in (
-        "330/330 文件全绿",
-        "330 文件 in-gate 绿",
+        "332/332 文件全绿",
+        "332 文件 in-gate 绿",
         "0 个文件需要单跑复验",
-        "skip 13 个 / 6 文件",
-        "2 个整文件零贡献",
-        "470s",
+        "skip 22 个 / 11 文件",
+        "4 个整文件零贡献",
+        "1878s",
     ):
         assert needle in evidence, (
             f"AGENTS.md 的运行时证据口径与 README 不同步: {needle!r}")
