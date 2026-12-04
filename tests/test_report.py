@@ -619,3 +619,35 @@ class TestViewerUrlReachesTheHtml:
     def test_no_viewer_no_empty_line(self):
         html = report.build_html([self._mk(None)], "http://t", META)
         assert "viewer (where" not in html
+
+
+class TestProofIsNotAlwaysADict:
+    """Phase 414: ``proof`` has two shapes, and one of them is a string.
+
+    ``dom_dynamic_finding`` stores the bare probe marker in ``proof`` (a str);
+    stored/second-order findings store ``{"viewer_url": ...}``; most findings
+    store None.  The HTML summary read it as a dict unconditionally, so any
+    scan with a DOM finding raised ``AttributeError`` inside the report writer
+    -- the CLI logged "Report write failed" and exited 3 with no file, for
+    seven weeks (since a57b71f), because no test ever built an HTML report
+    from a finding whose ``proof`` was a string.
+    """
+
+    def _dom(self):
+        d = _f(ftype="dom_dynamic", ctx="Element.innerHTML",
+               payload="xssentinel_dom_ae823217", detail="innerHTML sink fired")
+        d["proof"] = "xssentinel_dom_ae823217"  # exactly what the scanner stores
+        return d
+
+    def test_dom_dynamic_renders_without_raising(self):
+        html = report.build_html([self._dom()], "http://t", META)
+        assert "dom_dynamic" in html
+        assert "viewer (where" not in html
+
+    def test_no_builder_assumes_a_dict(self):
+        """The bug was in one format; the guard covers every exporter."""
+        for build in (report.build_html, report.build_json, report.build_csv,
+                      report.build_sarif, report.build_junit,
+                      report.build_markdown, report.build_burp_xml):
+            out = build([self._dom()], "http://t", META)
+            assert out, f"{build.__name__} produced nothing"

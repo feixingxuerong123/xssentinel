@@ -16,6 +16,22 @@
 
 ## [Unreleased]
 
+### Fixed(2026-12-04,Phase 414):DOM finding 让 HTML 报告整份写不出(自 2026-10-17)
+
+`dom_dynamic_finding` 把裸探针标记存进 `proof`(**字符串**),而 HTML 摘要行
+按 `(d.get("proof") or {}).get("viewer_url")` 无条件当 dict 读。于是任何产生
+DOM finding 的扫描,`-f html` 都在写报告时 `AttributeError`:CLI 记一条
+"Report write failed"、**exit 3**、**不落文件**。自 `a57b71f`(2026-10-17)
+起七周,没有测试用 `proof` 为字符串的 finding 生成过 HTML——所有报告测试都用
+`proof=None` 或 `{"viewer_url": ...}`。
+
+- 修法:`isinstance(_proof, dict)` 判定,与 `burp.py` 既有写法一致;字符串
+  形态不渲染 viewer 行(它本来就没有 viewer URL)。
+- 守卫:`tests/test_report.py::TestProofIsNotAlwaysADict` 2 例——真实形状能
+  渲染,且**7 个导出器逐个**都不假设 dict(缺陷只在一个格式,守卫覆盖一组)。
+- 变异 **1/1**:改回无条件 `.get` → 2 红;字节还原后 59 绿。
+- 端到端:8 种格式全部 `rc=0` 并落盘(html **56,097 字节**;修前 rc=3、无文件)。
+
 ### Changed(2026-12-04,Phase 413):`core/report` 拆成按格式一模块的包
 
 `report.py` 1630 行、8 种输出格式挤在一个文件里:Phase 411 一轮就改了其中

@@ -217,7 +217,13 @@ def build_html(findings: list, target: str, meta: dict) -> str:
         # URL to reproduce.  It lives in proof["viewer_url"] (the JSON export
         # ships it; the HTML summary dropped it, leaving only the detail text).
         viewer_html = ""
-        _pv = (d.get("proof") or {}).get("viewer_url")
+        # Phase 414: `proof` is not always a dict.  `dom_dynamic_finding`
+        # stores the bare probe marker there (a str), so the old
+        # `(d.get("proof") or {}).get(...)` raised AttributeError on every
+        # scan with a DOM finding -- and the CLI reported it as a write
+        # failure with exit 3 and no HTML file.  Same idiom as burp.py.
+        _proof = d.get("proof")
+        _pv = (_proof.get("viewer_url") if isinstance(_proof, dict) else None)
         if isinstance(_pv, str) and _pv:
             viewer_html = (f'<div class="evid">viewer (where the payload '
                            f'executed): <code>{_esc(_pv)}</code></div>')

@@ -64,6 +64,13 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 414(2026-12-04,HTML 报告写不出)**:`dom_dynamic_finding`
+  把裸探针标记存进 `proof`(字符串),HTML 摘要行却按 dict 读
+  `(d.get("proof") or {}).get("viewer_url")` ⇒ 任何含 DOM finding 的扫描
+  `-f html` 都 `AttributeError`、exit 3、不落文件,自 `a57b71f`(2026-10-17)
+  起七周无人发现(报告测试只喂 `proof=None` / dict)。改 `isinstance` 判定;
+  守卫 2 例(真实形状 + 7 个导出器逐个不假设 dict),变异 1/1;8 种格式端到端
+  全绿(html 56,097 字节)。
 - **[Unreleased] / Phase 413(2026-12-04,report 拆包)**:`report.py` 1630 行 8 种
   格式拆成 `core/report/` 包(最大模块 394 行),纯 AST 切片搬运,36 个顶层块各
   出现一次;9 个出口对新旧实现对同一批 finding **逐字节相同**。拆出两处静默失效:
