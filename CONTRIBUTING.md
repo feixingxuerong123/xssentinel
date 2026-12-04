@@ -56,6 +56,16 @@ python dev/batched_gate_scratch.py --jobs 4 --quiet   # 日志重定向到工作
   解析契约:畸形 `--jobs`(缺值/非整数/0/负数)响亮报错,绝不静默回退串行;
   守卫见 `tests/test_runner_parallel.py`。
 
+- **浏览器类文件与 `--jobs` 的冲突(2026-12-04 实测,连续三次全量门)**:同一棵树、
+  同一 `--jobs 4`,`test_dom_sink_matrix` / `test_phase209_spa_route_delivery` /
+  `test_range7_construct_browser` / `test_spa_stored_persistence` 会在不同轮次
+  **随机**超时或抛 Playwright `Error`;每次单跑都干净——`dom_sink_matrix`
+  17 passed/176s(批内 739s,另一轮直接 2×540s 超时)、`range7` 16 passed/10s
+  (批内 91s)、`phase209` 4 passed/31s(批内 2×540s)。三次门禁的失败集合互不
+  相同,只有一次是真回归(`test_fix_advice_coverage`,已修)。
+  **批内浏览器红先单文件复验,不当回归**;要一个稳定的原生判词,目前只能用
+  `--jobs 2`(该档位的墙钟与稳定性**尚未实测**,列为待测,不要当成结论)。
+
 - runner 对每个文件独立 540s 预算(可覆盖),失败/超时才写日志到
   `benchmark/results/regression_logs/<时间戳>/`。
 - `tests/test_benchmark.py` 在部分 Windows 机器会挂满 2×540s 预算(安全软件

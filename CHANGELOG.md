@@ -37,6 +37,15 @@ Phase 411 为此专门抽出的 `is_scored_xss`——那个函数的注释原话
 - 单文件 **94 passed**(此前 82 passed / 9 skipped / 3 failed——健康门不触发
   时才真正跑到这两条)。
 
+**同轮记录(门禁运行方式,不是代码问题)**:修完再跑全量门,得 **330/332**,
+两个红都是浏览器类文件(`test_dom_sink_matrix` 2×540s 超时、
+`test_range7_construct_browser` Playwright `Error`),单跑分别 17 passed/176s
+与 16 passed/10s(批内 739s / 91s)。连续三次全量门(`--jobs 4`)的失败集合
+互不相同,只有 `test_fix_advice_coverage` 那次是真回归。**结论:本机 `--jobs 4`
+下浏览器文件会互相抢 CPU 到超时,原生判词不稳定**;已写进 CONTRIBUTING,
+并注明 `--jobs 2` 的稳定性**尚未实测**。三次的等效判词是 332/332,
+但**本轮仍不宣称原生 full PASSED**。
+
 ### Changed(2026-12-04,Phase 417):`dom_engine.py` 2620 → 1383,JS 层与纯谓词分家
 
 `dom_engine.py` 是最大的一处未拆结构,但**不能拆成包**:测试用
