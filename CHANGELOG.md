@@ -16,6 +16,33 @@
 
 ## [Unreleased]
 
+### Changed(2026-12-04,Phase 419):`mcp_server.py` 3234 → 2477,schema 数据分家
+
+`mcp_server.py` 是最大的一处,但它的构成和 `dom_engine` 不同:**前 1000 行是纯
+schema 数据**(7 个工具的输入/输出 JSON Schema、`TOOL_DEFINITIONS`、标题、
+annotations),中间是协议与工具实现。测试只对本模块打两个补丁
+(`_preflight` / `_make_requester`),而它们被 `run_scan_tool` 调用——所以
+**工具实现必须和它们同模块**,能安全搬走的只有 schema。
+
+- `mcp_schemas.py`(809 行):常量 + 全部输入/输出 Schema + `TOOL_DEFINITIONS`
+  + `_INSTRUCTIONS` + `_CACHE_EXCLUDED` + **三段导入期装饰循环**(给输出
+  schema 补 `output_safety`/`untrusted_fields`/`cache_*`/`run_id`/`elapsed_ms`,
+  给每个定义挂 `outputSchema`)。循环跟着数据走:装饰在别的模块里跑,就是两个
+  文件对同一份 schema 各执一词。
+- `mcp_server.py`(2477 行):34 个搬走的名字全部重新导出,`__all__` 保留,
+  `from xssentinel.api.mcp_server import dispatch_message` 不变。
+
+**搬运方式**:按**连续行区间**搬(142–144、297–1054、2166–2173、2686–2710),
+不是按名字——区间里有 `for ...: _props[...] = ...` + `del` 这类导入期语句,
+按名字搬会把它们留下或丢掉。校验:原始每个顶层块在新文件里都还在(零丢失)、
+导入成功、9 个输出 schema 的装饰齐全、7 个定义都挂了 `outputSchema`。
+
+**测试**:MCP 13 个文件 **186 passed / 1 failed**;唯一失败
+`test_scan_against_a_blackholed_port_fails_fast` 在 **HEAD 版本上同样失败、
+同一 `_ToolTimeout`**——本机 loopback 现在把 `127.0.0.1:1` 黑洞(该用例注释
+里写的就是这种主机),与拆分无关。预算:`mcp_server` 3560→**2725**、新增
+`mcp_schemas` **890**。
+
 ### Fixed(2026-12-04,Phase 418):FP 门自己抄了一份判定,把 hygiene 当误报
 
 Phase 417 后的全量门 **331/332**,唯一红是 `test_benchmark_fp.py`:2/81 负例

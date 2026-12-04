@@ -69,6 +69,14 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 419(2026-12-04,mcp_server 拆 schema)**:`mcp_server.py`
+  3234 → **2477**,搬出 `mcp_schemas.py`(809:全部输入/输出 Schema、
+  `TOOL_DEFINITIONS`、`_INSTRUCTIONS`、三段导入期装饰循环)。按**连续行区间**
+  搬(区间内含 `for`/`del` 导入期语句,按名字搬会漏);34 个名字全部重导出,
+  `__all__` 保留。校验:顶层块零丢失、9 个输出 schema 装饰齐全、7 个定义挂
+  `outputSchema`。MCP 13 文件 186 passed;唯一红
+  `test_scan_against_a_blackholed_port_fails_fast` 在 HEAD 上同样失败(本机
+  loopback 黑洞 127.0.0.1:1),与拆分无关。预算 3560→2725 + `mcp_schemas` 890。
 - **[Unreleased] / Phase 418(2026-12-04,FP 门与评分器同源)**:Phase 417 后全量门
   **331/332**,唯一红 `test_benchmark_fp.py`:2/81 负例(`neg-clobber-01/02`,
   Phase 411 改回 `innerHTML` 的 safe twin)被判误报——该测试自己抄了一份过滤

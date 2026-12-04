@@ -262,7 +262,8 @@ def test_architecture_report_table_quotes_report_budgets():
 #: the measured size plus ~10%; none of these files is being split this round,
 #: so the number is a ratchet, not a target.
 LARGE_MODULE_BUDGETS = {
-    "api/mcp_server.py": 3560,
+    "api/mcp_server.py": 2725,
+    "api/mcp_schemas.py": 890,
     "core/dom_engine.py": 1520,
     "core/dom_assets.py": 1035,
     "__main__.py": 2495,
