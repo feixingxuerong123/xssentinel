@@ -21,10 +21,17 @@ PAGES = {
     "/script": lambda q: f'<html><body><script>var x = "{q}";</script></body></html>',
     "/href": lambda q: f'<html><body><a href="{q}">link</a></body></html>',
     "/evt": lambda q: f'<html><body><img src="x" onerror="{q}"></body></html>',
+    # Phase T3: decode the fragment before handing it to innerHTML.
+    # Chromium percent-encodes '<' / '>' in location.hash, so the old
+    # raw `innerHTML = location.hash.substring(1)` received '%3Cimg...%3E'
+    # as TEXT and never executed -- the page was a broken positive fixture
+    # (the DOM engine correctly reported browser-refuted).  The official
+    # benchmark fixture benchmark/server.py::m_dom_hash_innerhtml does the
+    # same decode; align with it so /dom is a real executable DOM-XSS page.
     "/dom": lambda q: (
         '<html><body><div id="out"></div>'
         '<script>'
-        'var p = location.hash.substring(1);'
+        'var p = decodeURIComponent(location.hash.substring(1));'
         'document.getElementById("out").innerHTML = p;'
         '</script></body></html>'
     ),
