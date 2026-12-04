@@ -45,15 +45,22 @@
 
 ### 其余大模块：先量，再决定拆
 
-`api/mcp_server.py`（3234）、`core/dom_engine.py`（2620）、`__main__.py`（2268）
-等 11 个模块超过 1000 行，此前没有任何测量——这正是 `scanner.py` 在 Phase 347
-之前的状态。Phase 416 起它们进 `LARGE_MODULE_BUDGETS`（实测 + ~10%），覆盖方向
-由遍历 `xssentinel/**/*.py` 派生：**任何模块越过 1000 行而未登记即红**，不靠
-谁记得；同一文件也不许进两张表（两条上限，低的会静默生效）。
+`api/mcp_server.py`、`__main__.py`、`core/verifier.py` 等模块超过 1000 行，
+此前没有任何测量——这正是 `scanner.py` 在 Phase 347 之前的状态。Phase 416 起
+它们进 `LARGE_MODULE_BUDGETS`（实测 + ~10%），覆盖方向由遍历
+`xssentinel/**/*.py` 派生：**任何模块越过 1000 行而未登记即红**，不靠谁记得；
+同一文件也不许进两张表（两条上限，低的会静默生效）。
 
 数字只存在于 `tests/test_architecture_scale.py`，文档不复制一份——复制就需要
-第二条同源断言（Phase 412 的教训）。本轮**不改产品代码、不拆任何文件**：先让
-长胖可见，再按收益决定拆哪一个。
+第二条同源断言（Phase 412 的教训）。
+
+**为什么 `dom_engine` 不拆成包**（Phase 417）：测试用
+`monkeypatch.setattr(dom_engine, "get_shared_browser", ...)` /
+`dom_engine._recover_nav = ...` 打补丁，而 `DynamicDomAnalyzer` 在本模块里查
+这些全局名。改成包后，补丁会打在包属性上、类看不到——静默失效，而且不报错。
+所以只把没有补丁调用点的部分搬成**平级模块**（`dom_assets.py` 的 JS 层、
+`dom_probes.py` 的纯谓词），`dom_engine.py` 继续做公共命名空间。搬走的每个名字
+都必须重新导出，否则 `dom_engine.X` 的调用方会 `AttributeError`。
 
 ### 契约：组合体的可用面 = 全部成员的并集
 

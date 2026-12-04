@@ -16,6 +16,37 @@
 
 ## [Unreleased]
 
+### Changed(2026-12-04,Phase 417):`dom_engine.py` 2620 → 1383,JS 层与纯谓词分家
+
+`dom_engine.py` 是最大的一处未拆结构,但**不能拆成包**:测试用
+`monkeypatch.setattr(dom_engine, "get_shared_browser", ...)` 与
+`dom_engine._recover_nav = ...` 打补丁,而 `DynamicDomAnalyzer` 在本模块里
+查这些全局名。改成包后补丁会打在包属性上、类看不到——静默失效且不报错
+(Phase 413 的 `from . import` 是同一类坑)。
+
+所以只搬**没有补丁调用点**的两组:
+
+- `dom_assets.py`(941 行):`_init_script`(593 行 JS 构建)、
+  `interaction_dispatch_js`、write-face / carrier 的 JS 片段与旋钮常量。
+- `dom_probes.py`(400 行):`page_has_client_js` / `page_source_hints` /
+  `page_can_run_sink` 等纯谓词,`_with_param_value` / `_hash_*` /
+  `_auth_cookie_dicts` 等 URL 与 cookie 助手,`_CARRIER_SHAPES`。
+- `dom_engine.py`(1383 行):类 + 浏览器生命周期 + `_recover_nav` 留下,并
+  **重新导出全部搬走的名字**——`dom_engine.X` 仍是调用方与测试的公共面。
+
+**搬运事故(已修,记在案)**:第一版脚本漏了两类顶层语句——`AnnAssign`
+(`_ALL_BROWSERS: list[tuple] = []` 整条消失)与**装饰器行**
+(`@atexit.register` 丢了、函数体还在),两次都是 `ruff` 的 F821/F401 抓出来的。
+第二版把「每个顶层语句(含装饰器)恰好出现一次」与「名字集合相等」写成脚本内
+校验,并额外断言 `dom_engine` 的属性齐全。
+
+**等价性**:新旧实现对 16 个纯函数逐组输入比对(init script、谓词、URL/cookie
+助手、settle、carrier、harvest 归一)**全部相同**,常量相等;`_ALL_BROWSERS`
+类型与长度不变。DOM 相关 15 个测试文件 **165 passed / 4 skipped**,含全部
+打补丁的用例(`test_nav_recovery` / `test_range5` /
+`test_shared_browser_recovery` / `test_async_deep` / `test_crawl_fallback_visibility`)。
+预算:`dom_engine` 2880→**1520**、新增 `dom_assets` **1035**。
+
 ### Added(2026-12-04,Phase 416):把「没人量的大文件」纳入预算(只加测量,不改代码)
 
 拆 `report.py` 时发现的问题不只是它大,而是**大而无人测量**:`mcp_server.py`

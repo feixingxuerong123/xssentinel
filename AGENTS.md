@@ -69,6 +69,14 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 417(2026-12-04,dom_engine 拆分)**:`dom_engine.py`
+  2620 → **1383**,搬出 `dom_assets.py`(941,JS 层)与 `dom_probes.py`(400,
+  纯谓词)。**不拆成包**:测试 `monkeypatch.setattr(dom_engine, "get_shared_browser")`
+  打补丁、类在本模块查全局名,包会让补丁静默落空。搬走的每个名字重新导出,
+  `dom_engine.X` 公共面不变。搬运脚本第一版漏了 `AnnAssign`(`_ALL_BROWSERS`)
+  与装饰器行(`@atexit.register`),被 ruff 抓出;第二版加「每语句恰好一次 +
+  名字集合相等」校验。等价性:16 个纯函数逐输入相同;DOM 15 文件 165 passed /
+  4 skipped(含全部打补丁用例)。预算 2880→1520 + `dom_assets` 1035。
 - **[Unreleased] / Phase 416(2026-12-04,大模块纳入预算)**:新增
   `LARGE_MODULE_BUDGETS`——11 个 >1000 行、此前零测量的模块(`api/mcp_server`
   3234、`core/dom_engine` 2620、`__main__` 2268、`core/verifier` 1784、
