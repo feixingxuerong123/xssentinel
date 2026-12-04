@@ -20,6 +20,29 @@
 上限全部由 `tests/test_architecture_scale.py` 钉住；超限只有两条路——**拆**，或
 显式抬预算并在提交信息里写明理由（这是被测量的规则，不是愿望）。
 
+### 报告层：一种格式一个模块
+
+`core/report/` 是包，不是单文件（Phase 413 拆自 1630 行的 `report.py`）。
+`__init__` 只做重导出，公开面仍是 `build_*` / `write_*_dir` / `scan_status`：
+
+| 模块 | 负责 | 预算 |
+|---|---|---|
+| `__init__.py` | 只做重导出（公开面与拆前一致） | 80 |
+| `html.py` | 人读的 HTML（唯一需要 `report_theme` 与浏览器级渲染的出口） | 435 |
+| `structured.py` | JSON / CSV（机器读） | 120 |
+| `sarif.py` | SARIF 2.1.0（代码扫描面板） | 225 |
+| `junit.py` | JUnit XML（CI 判词） | 95 |
+| `markdown.py` | PR 评论 / 工单 | 195 |
+| `burp.py` | Burp 导入 XML | 200 |
+| `nuclei.py` | Nuclei 模板与模板目录 | 290 |
+| `poc.py` | 每 finding 的 PoC 落盘 | 120 |
+| `common.py` | 转义 / URL 安全 / interop 类型名 / `scan_status` | 175 |
+
+两条由测试钉住的形状：包内**不得**出现 `from . import X`（那是「包内兄弟」；
+原 `core.X` 必须 `from .. import X`，否则 `ImportError` 会被调用方的
+`except Exception` 静默吞掉，Phase 413 实测 HTML 少掉一整节且无红测）；新子包
+必须同时进 `pyproject.toml` 的 `packages`（editable 安装看不出来，wheel 会缺）。
+
 ### 契约：组合体的可用面 = 全部成员的并集
 
 Mixin 引用核心类造好的属性、核心类回调 Mixin 带进来的方法——这些链接**没有任何

@@ -16,6 +16,44 @@
 
 ## [Unreleased]
 
+### Changed(2026-12-04,Phase 413):`core/report` 拆成按格式一模块的包
+
+`report.py` 1630 行、8 种输出格式挤在一个文件里:Phase 411 一轮就改了其中
+6 个,而它连行数预算都没有——正是「会静默长胖」的形状。本轮按格式拆包,**纯
+搬运**:每个顶层块按 AST 行号切片复制,不重写一行;36 个顶层块在新包中各出现
+且仅出现一次(逐字节子串校验)。`__init__` 重导出全部公开名与测试引用的私有
+名,`from xssentinel.core.report import build_html` 一字不变。
+
+- `common` / `html` / `structured`(json+csv)/ `sarif` / `junit` / `markdown` /
+  `burp` / `nuclei` / `poc`,最大模块 394 行(原 1630)。
+- 新增 `REPORT_BUDGETS`(10 个模块,实测 + ~10%),双向覆盖 + 25% 余量上限,
+  与 Mixin 表同契约。
+
+**拆分照出两处静默失效**(都不是搬运造成的,但只有拆开才看得见):
+
+1. 函数内 `from . import compliance / fix_advice / report_ai` 在旧模块里指
+   `core`,在新包里指 `report` 自己;`ImportError` 被外层 `except Exception` +
+   debug 日志吞掉,HTML 报告静默少掉 Compliance Mapping 一节(实测少 3.7 KB,
+   无异常、无红测)。改 `from ..`;新增守卫禁止包内单点导入。
+2. `[tool.setuptools] packages` 是显式列表,新子包不在其中——editable 安装
+   照常 import,**wheel 里没有**。补上并加派生守卫(遍历 `__init__.py` 目录
+   双向比对)。第一次 `uv build` 还暴露出 `build/lib` 里躺着 11-01 的旧
+   `report.py`,与同名包同时进 wheel;清 build 后重建,包内 10 个文件、无
+   同名模块(新增守卫钉住「模块不得与包同名」)。
+
+**等价性证据**:旧模块 vs 新包,同一批 7 条 finding(反射/DOM/存储/头/cookie/
+盲打/hygiene)逐格式比对,9 个出口(8 个 `build_*` + `scan_status`)输出
+**逐字节相同**,HTML 45,651 字节含 compliance / fix_advice / AI 三节。
+CLI 端到端 8 种格式 7 个写出文件并 `rc=0`;**html 因一个既有缺陷失败**
+(`proof` 为字符串时 `.get` 崩溃,自 `a57b71f` 2026-10-17 起,见下一轮),
+本轮不动渲染逻辑,原始红如实记账。
+
+**守卫与变异**:`tests/test_report_package.py` 6 例(单点导入、公开面、私有面、
+`__all__` 与模块公开名双向一致、wheel 包声明、模块/包同名)。变异 **4/4**:
+单点导入回潮 → 1 红;`__all__` 删名 → 2 红;pyproject 删子包 → 1 红;同名遮蔽
+→ 1 红;四次均字节还原后 6 绿。邻接 261 passed、CLI/API/MCP 137 passed(1 例
+批次内红、单文件 26 passed 复跑绿,记为环境交互)、ruff 零。
+
 ### Fixed(2026-12-04,Phase 412):行数预算的两处文档复述与 `BUDGETS` 脱节
 
 Phase 356 把核心/stored 上限抬到 2650/1200 时,`BUDGETS` 与 AGENTS 的历史

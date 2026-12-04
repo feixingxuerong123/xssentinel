@@ -29,6 +29,13 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 - async_scanner.py 已同样 Mixin 化(2026-11-01 实测:核心 1434 行 + layers 2148 + crawl 588 + verify 119 + common 490,Phase 191):新增 async 能力进对应 Mixin,不堆回主文件;**搬代码与改逻辑绝不混在同一轮**。上限同由 `tests/test_architecture_scale.py` 钉住(1600 / 2350 / 650 / 145 / 520)
 - fix_advice.py 数据化(2026-10-05 实测:127 行引擎 + JSON 语料):改建议优先改语料
 - 多步检测优先写场景 DSL,而非过程式代码
+- 报告输出按格式拆在 `core/report/`(`html` / `structured` / `sarif` / `junit` /
+  `markdown` / `burp` / `nuclei` / `poc` + `common`):改一种格式只碰它自己的
+  模块;行数上限由 `tests/test_architecture_scale.py` 的 `REPORT_BUDGETS` 钉住,
+  与 Mixin 表同契约。包内**禁止** `from . import X`——那是指「包内兄弟」,原
+  `core.X` 必须写 `from .. import X`,否则 `ImportError` 会被 `except Exception`
+  静默吞掉(Phase 413 实测:HTML 少掉一整节且无红测)。新子包必须同时进
+  `pyproject.toml` 的 `packages`:editable 安装看不出来,wheel 里会缺。
 
 ### 工程纪律(从 300+ 个 Phase 的实测教训蒸馏;完整论证见归档对应段落)
 
@@ -57,6 +64,15 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 413(2026-12-04,report 拆包)**:`report.py` 1630 行 8 种
+  格式拆成 `core/report/` 包(最大模块 394 行),纯 AST 切片搬运,36 个顶层块各
+  出现一次;9 个出口对新旧实现对同一批 finding **逐字节相同**。拆出两处静默失效:
+  ① 函数内 `from . import compliance/fix_advice/report_ai` 拆包后指向包自身,
+  ImportError 被 `except Exception` 吞掉,HTML 静默少一节 → 改 `from ..` 并加
+  禁单点导入守卫;② `[tool.setuptools] packages` 显式列表缺新子包,wheel 会漏
+  → 补上并加派生守卫。新增 `REPORT_BUDGETS` 与 6 条包守卫,变异 4/4。
+  **已知红**:html 端到端因 `proof` 为字符串时崩溃(自 `a57b71f` 2026-10-17),
+  下一轮修。
 - **[Unreleased] / Phase 412(2026-12-04,预算文档同源)**:Phase 356 抬预算到
   2650/1200 时,`BUDGETS` 改了而 AGENTS 规则句与 ARCHITECTURE 组合表仍写
   2400/1100,八周无人报警——旧守卫 `test_doc_points_at_this_gate` 只测文件名

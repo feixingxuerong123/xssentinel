@@ -63,6 +63,25 @@ BUDGETS = {
 #: budget table silently never covered.
 _MIXIN_FAMILY = set(BUDGETS)
 
+#: Phase 413: the report package, one module per output format.  Same contract
+#: as BUDGETS, same reason: eight formats in one 1630-line file meant every
+#: format change touched a file nobody measured (Phase 411 edited six of the
+#: eight in a single commit).  Measured at split time, ceiling is measured
+#: plus ~10%.
+_REPORT_DIR = os.path.join(_CORE, "report")
+REPORT_BUDGETS = {
+    "__init__.py": 80,
+    "junit.py": 95,
+    "structured.py": 120,
+    "poc.py": 120,
+    "common.py": 175,
+    "markdown.py": 195,
+    "burp.py": 200,
+    "sarif.py": 225,
+    "nuclei.py": 290,
+    "html.py": 435,
+}
+
 
 def _line_count(path: str) -> int:
     with open(path, "rb") as fh:
@@ -173,3 +192,60 @@ def test_docs_quote_the_budget_table():
                 "The budget table is the authority -- update the prose in the "
                 "same commit that raises a ceiling, or the rule it states is "
                 "no longer the rule that is enforced.")
+
+
+# ---------------------------------------------------------------------------
+# The report package is budgeted the same way the scanner mixins are.
+# ---------------------------------------------------------------------------
+
+def test_every_report_module_has_a_budget():
+    """Both directions, for the same reason as the Mixin table."""
+    on_disk = {name for name in os.listdir(_REPORT_DIR)
+               if name.endswith(".py")}
+    missing = on_disk - set(REPORT_BUDGETS)
+    assert not missing, (
+        "these report modules have no line budget, so nothing measures them: "
+        f"{sorted(missing)} -- add them to REPORT_BUDGETS")
+    vanished = set(REPORT_BUDGETS) - on_disk
+    assert not vanished, (
+        f"REPORT_BUDGETS names modules that no longer exist: {sorted(vanished)}")
+
+
+def test_no_report_module_exceeds_its_budget():
+    over = []
+    for name, budget in sorted(REPORT_BUDGETS.items()):
+        actual = _line_count(os.path.join(_REPORT_DIR, name))
+        if actual > budget:
+            over.append(f"{name}: {actual} > {budget} (+{actual - budget})")
+    assert not over, (
+        "report module over budget -- split it, or raise the ceiling in this "
+        "commit and say why in the message:/n  " + "\n  ".join(over))
+
+
+def test_report_budget_has_headroom_but_is_not_decorative():
+    loose = []
+    for name, budget in sorted(REPORT_BUDGETS.items()):
+        actual = _line_count(os.path.join(_REPORT_DIR, name))
+        if actual and budget > actual * 1.25:
+            loose.append(f"{name}: budget {budget} vs actual {actual}")
+    assert not loose, (
+        "report budget headroom above 25% makes the ceiling unfalsifiable:/n  "
+        + "\n  ".join(loose))
+
+
+def test_architecture_report_table_quotes_report_budgets():
+    """The report table in ARCHITECTURE.md is a restatement, like the Mixin one.
+
+    Phase 412 fixed exactly this drift for BUDGETS; adding a second table
+    without the same guard would recreate the surface it just closed.
+    """
+    text = _doc(os.path.join("docs", "ARCHITECTURE.md"))
+    match = re.search(r"^### 报告层.*?$(.*?)^### ", text, re.M | re.S)
+    assert match, "ARCHITECTURE.md no longer has the 报告层 section"
+    section = match.group(1)
+    rows = dict(re.findall(r"^\| `([a-z_]+\.py)` \|[^|]*\| (\d+) \|$",
+                           section, re.M))
+    quoted = {name: int(n) for name, n in rows.items()}
+    assert quoted == REPORT_BUDGETS, (
+        "ARCHITECTURE.md's report table disagrees with REPORT_BUDGETS: "
+        f"doc={quoted}, code={REPORT_BUDGETS}")
