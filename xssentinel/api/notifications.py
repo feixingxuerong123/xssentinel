@@ -110,6 +110,8 @@ class WebhookNotifier:
             "target_url": job_summary.get("target_url"),
             "method": job_summary.get("method", "GET"),
             "finding_count": job_summary.get("finding_count", 0),
+            # Phase 421: same channel split the REST summary now carries.
+            "hygiene_count": job_summary.get("hygiene_count", 0),
             "high_severity_count": job_summary.get("high_severity_count", 0),
             "requests_made": job_summary.get("requests_made", 0),
             "waf_name": job_summary.get("waf_name"),

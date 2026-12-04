@@ -1,6 +1,8 @@
 """JUnit XML: a CI verdict, one test case per XSS finding."""
 from __future__ import annotations
 
+from ..findings import CATEGORY_HYGIENE, finding_category
+
 
 def build_junit(findings: list, target: str, meta: dict) -> str:
     """JUnit XML format for CI test-result display.
@@ -12,12 +14,12 @@ def build_junit(findings: list, target: str, meta: dict) -> str:
     """
     from xml.sax.saxutils import escape as xml_escape
 
-    # Phase 411: a CI test result is a verdict, not a page audit.  Hygiene
+    # Phase 411/421: a CI test result is a verdict, not a page audit.  Hygiene
     # notes are not test cases -- including them would show "tests: 3" for
-    # one real finding plus two configuration notes.
+    # one real finding plus two configuration notes.  Same rule as every other
+    # surface: findings.finding_category.
     xss_findings = [f for f in findings
-                    if (f.data if hasattr(f, "data") else f).get(
-                        "category", "xss") != "hygiene"]
+                    if finding_category(f) != CATEGORY_HYGIENE]
     total = len(xss_findings)
     failures = sum(1 for f in xss_findings
                    if (f.data if hasattr(f, "data") else f).get("severity")

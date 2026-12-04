@@ -93,10 +93,10 @@ comparisons below are against OSS tools (dalfox / nuclei) only. See
   27 control cases give 0 FP on both engines.
 - **Full gate**: every `test_*.py` runs file-by-file (`--jobs N`) with its own
   timeout and one retry (failure evidence survives the run). The current
-  reference run (2026-12-04, Phase 419 tree `2b607cf`, `--jobs 2`) is
-  **332/332 files green**: **332 in-gate green**,
+  reference run (2026-12-04, 2.3.0 tree, `--jobs 2`) is
+  **333/333 files green**: **333 in-gate green**,
   **0 files needed a standalone rerun**, with
-  **22 skips across 11 files (4 whole files contributed nothing)**, **1878 s**, **exit 0**; the same `--jobs 2` dial produced 331/332 earlier on
+  **19 skips across 10 files (2 whole files contributed nothing)**, **2520 s**, **exit 0**; the same `--jobs 2` dial produced 331/332 earlier on
   the same wall clock (`test_dom_sink_matrix` timed out in-batch, passed alone),
   so an in-batch browser red is re-checked standalone and never scored as a
   regression. The two counts and the skip count are always reported together,

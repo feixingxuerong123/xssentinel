@@ -45,6 +45,49 @@ DOM_DELIVERY_TYPE = "dom_sink_reachability"
 # What a captured secret is replaced with in a finding, a PoC and a stored job.
 REDACTED = "<redacted-credential>"
 
+# Phase 421: the ONE place that reads a finding's channel.
+#
+# Three surfaces count findings -- the JSON/HTML report, the MCP scan tool and
+# the REST job store -- and before this function each carried its own copy of
+# `payload.get("category") == "hygiene"` (the MCP one inline, the two report
+# modules as identically-named local `_cat` helpers).  A rule hand-written per
+# surface is the bug family this project has paid for four times: the copies
+# drift, and the drift stays invisible until two artifacts disagree about the
+# same scan.
+CATEGORY_XSS = "xss"
+CATEGORY_HYGIENE = "hygiene"
+
+
+def finding_category(f) -> str:
+    """Return the channel of a finding: ``"xss"`` or ``"hygiene"``.
+
+    Accepts a :class:`Finding`, anything exposing ``.data`` / ``.to_dict()``,
+    or a plain dict (persisted rows and MCP payloads are dicts).  A missing or
+    empty category reads as ``"xss"``: Phase 411 requires pre-411 artifacts to
+    score exactly as they did, and only the two TT note types are ever mapped
+    to hygiene -- by the layer that emits them, not by a reader guessing.
+    """
+    if isinstance(f, dict):
+        payload = f
+    elif hasattr(f, "data"):
+        payload = f.data
+    elif hasattr(f, "to_dict"):
+        payload = f.to_dict()
+    else:
+        payload = f
+    if not isinstance(payload, dict):
+        return CATEGORY_XSS
+    return payload.get("category") or CATEGORY_XSS
+
+
+def split_finding_counts(findings) -> tuple[int, int]:
+    """Return ``(xss_count, hygiene_count)`` for a finding sequence."""
+    total = len(findings)
+    hygiene = sum(1 for f in findings
+                  if finding_category(f) == CATEGORY_HYGIENE)
+    return total - hygiene, hygiene
+
+
 _CRED_EXACT = {"pass", "passwd", "pwd", "pin", "otp", "ssn", "cvv",
                "password", "secret", "auth", "authorization", "cookie"}
 _CRED_SUBSTR = ("password", "passwd", "secret", "private_key", "client_secret",

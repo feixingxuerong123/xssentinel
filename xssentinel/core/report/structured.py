@@ -3,18 +3,16 @@ from __future__ import annotations
 
 import json
 
+from ..findings import finding_category, split_finding_counts
 from .common import _log, scan_status
 
 
 def build_json(findings: list, target: str, meta: dict) -> str:
-    # Phase 411: split the count by channel.  Every entry stays in
+    # Phase 411/421: split the count by channel.  Every entry stays in
     # `findings` (with its own `category`), so nothing disappears from the
     # export; the two counts keep "3 findings" from being read as "3 XSS".
-    def _cat(f):
-        return (f.data if hasattr(f, "data") else f).get("category", "xss")
-
-    hygiene_count = sum(1 for f in findings if _cat(f) == "hygiene")
-    xss_count = len(findings) - hygiene_count
+    # The rule lives in findings.finding_category -- not copied here.
+    xss_count, hygiene_count = split_finding_counts(findings)
     out = {
         "tool": "XSSentinel",
         "target": target,
@@ -101,6 +99,6 @@ def build_csv(findings: list, target: str, meta: dict) -> str:
             d.get("param", ""), d.get("context", ""),
             d.get("payload", ""), ",".join(d.get("transform") or []),
             d.get("severity", ""), d.get("confidence", ""), d.get("detail", ""),
-            poc.get("curl", ""), poc.get("url", ""), d.get("category", "xss"),
+            poc.get("curl", ""), poc.get("url", ""), finding_category(d),
         ])
     return buf.getvalue()

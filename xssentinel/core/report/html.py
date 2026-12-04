@@ -1,7 +1,8 @@
 """The human-facing HTML report."""
 from __future__ import annotations
 
-from ..findings import EVIDENCE_OOB
+from ..findings import (CATEGORY_HYGIENE, EVIDENCE_OOB, finding_category,
+                       split_finding_counts)
 from ..report_theme import (BRAND_SVG, base_css, interactive_js,
                            theme_boot_script, theme_toggle_button)
 from .common import _esc, _log, _safe_url, _sink_suffix, scan_status
@@ -240,9 +241,9 @@ def build_html(findings: list, target: str, meta: dict) -> str:
         # render identically -- the attributes are inert metadata.
         # Phase 411: the category badge is the visible half of the hygiene
         # channel -- same table, visibly not an XSS claim.
-        _catv = d.get("category", "xss")
+        _catv = finding_category(d)
         cat_badge = ('<span class="badge badge-hygiene">hygiene</span>'
-                     if _catv == "hygiene" else "")
+                     if _catv == CATEGORY_HYGIENE else "")
         rows.append(f"""
         <tr class="{hclass}" data-sev="{_esc(sev)}" data-type="{_esc(d.get('type'))}" data-category="{_esc(_catv)}">
           <td>{i}</td>
@@ -273,10 +274,10 @@ def build_html(findings: list, target: str, meta: dict) -> str:
     # page-configuration notes (TT no_policy / policy_unused); they remain in
     # the table -- dropping them would hide a real hardening gap -- but they
     # are never counted as XSS findings.
-    def _cat(f):
-        return (f.data if hasattr(f, "data") else f).get("category", "xss")
-
-    hygiene_total = sum(1 for f in findings if _cat(f) == "hygiene")
+    # Channel split via findings.finding_category -- one definition, four
+    # readers (Phase 421).  A local copy here is how the two report modules
+    # ended up with identically-named `_cat` helpers in the first place.
+    _, hygiene_total = split_finding_counts(findings)
 
     # Triage chrome -- severity chips + type select + text search + sort.
     # Progressive enhancement only: rendered when there is something to

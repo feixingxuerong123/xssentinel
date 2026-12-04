@@ -1,6 +1,7 @@
 """Markdown for PR comments and tickets."""
 from __future__ import annotations
 
+from ..findings import CATEGORY_HYGIENE, finding_category
 from .common import _log
 
 
@@ -63,14 +64,13 @@ def build_markdown(findings: list, target: str, meta: dict) -> str:
         )
 
     # Summary counts.
-    # Phase 411: split the two channels before counting.  A PR comment that
+    # Phase 411/421: split the two channels before counting.  A PR comment that
     # says "3 findings" when one is a real flow and two are TT configuration
     # notes is the exact ambiguity this channel exists to remove.
-    def _fcat(f):
-        return (f.data if hasattr(f, "data") else f).get("category", "xss")
-
-    xss_findings = [f for f in findings if _fcat(f) != "hygiene"]
-    hygiene_findings = [f for f in findings if _fcat(f) == "hygiene"]
+    xss_findings = [f for f in findings
+                    if finding_category(f) != CATEGORY_HYGIENE]
+    hygiene_findings = [f for f in findings
+                        if finding_category(f) == CATEGORY_HYGIENE]
     by_severity: dict[str, int] = {}
     by_type: dict[str, int] = {}
     for f in xss_findings:

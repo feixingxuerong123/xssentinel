@@ -16,6 +16,48 @@
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-04
+
+### Added(2026-12-04,Phase 421):REST 的 `hygiene_count`,以及一个判定、七个读取点
+
+Phase 411 立了 hygiene 通道,但只做到「CLI 报告 + MCP」两处;REST 的 job 摘要仍
+只有 `finding_count`,客户端看到 "3 findings" 分不出里面有没有 TT 配置提示。补
+这条腿时发现同一规则在包里被手写了**七遍**——JSON/HTML 各一个 `_cat`、Markdown
+一个 `_fcat`、SARIF/JUnit 各一段内联推导、MCP 一段内联、REST 干脆没有。
+
+- **单一判定**:新增 `findings.finding_category(f)` 与
+  `split_finding_counts(findings)`。接受 `Finding`、带 `.data` / `.to_dict()`
+  的包装、或裸 dict;缺失 / 空串 / `None` 的 `category` 一律读作 `"xss"`
+  (Phase 411 的旧产物兼容约定)。七个读取点全部改为调用它,包内只剩这一处定义。
+- **REST**:`Job.hygiene_count` 进 `to_summary()` / `to_detail()` 与 webhook
+  payload;`mark_completed` 用统一函数分离;`finding_count` 语义不变(仍是
+  全部条目,Phase 377 起的契约)。
+- **持久化**:`jobs` 表加 `hygiene_count` 列。此前没有迁移机制,
+  `CREATE TABLE IF NOT EXISTS` 对已存在的库是空操作 ⇒ 新增 `_ADDED_COLUMNS` +
+  `_ensure_columns()`,用 `PRAGMA table_info` 自省后 `ALTER TABLE ADD COLUMN`,
+  幂等;老行读回 0,不炸。
+- **顺带修掉一处口径错误**:MCP 的 `hygiene_count` 原本在**截断前**的全量上算,
+  而 `finding_count` 是截断后的 ⇒ 超过返回上限时
+  `finding_count - hygiene_count` 会变成负数。改为对同一份(截断后)列表取数。
+- **MCP 异步 job 视图**补上输出 schema 里自 Phase 411 就声明、实现却一直没给
+  的 `hygiene_count`。
+
+守卫 `tests/test_phase421_rest_hygiene_count.py` 16 例:定义的三类输入、旧产物
+兼容、REST / webhook、持久化往返、**老库迁移**(手工建 pre-421 表再打开)、
+**七个调用点的源码断言**(只测函数本体挡不住「某个表面又抄回去」)、「定义只允许
+出现一次」。变异 3/3(恒返回 xss → 3 红;REST 不赋值 → 1 红;持久层不写 →
+1 红),字节还原后 16 绿;邻接 190 passed + MCP 65 passed;ruff 零。
+
+**门禁(2.3.0 树,`--jobs 2`)**:全量 **333/333 文件全绿**、exit 0、**2520s**、
+**333 文件 in-gate 绿**、**0 个文件需要单跑复验**、**skip 19 个 / 10 文件**
+(其中 **2 个整文件零贡献**)。首轮全量门 332/333——`test_phase376_mcp_timeout_contract`
+批内 2×540s 超时(日志 20 个点、零失败标记),单跑 4 次 1.8s 全绿、与最慢邻居
+并行 3.0s 绿、该文件七轮历史均 2.3–3.2s ⇒ 环境事件,次轮原生绿。精度门 sync
+36/0/28/0(**161.2s**/330s)、async 36/0/27/0 1 SKIP(**163.0s**/350s,零重试);
+async 首跑 513.9s 被性能门判 FAILED,但逐例耗时之和仅 243.9s、差额是 3×90s
+重试 ⇒ §8.42 记的「重试时间不进逐例耗时却进性能预算」第二次显形,复跑
+163.0s 证明非回归。
+
 ### Changed(2026-12-04,Phase 420):全量门首个原生 PASSED,口径刷新到 332/332
 
 Phase 411–419 九轮重构(三次拆文件、三张预算表、四道同源守卫)之后的首轮全量门,

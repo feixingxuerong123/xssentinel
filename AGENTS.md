@@ -69,6 +69,31 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[2.3.0] / Phase 421(2026-12-04,REST hygiene 计数 + 判定统一)**:§8.42 的
+  遗留项收口。补 REST 时发现同一规则被手写了**七遍**(JSON/HTML 各一个 `_cat`、
+  Markdown `_fcat`、SARIF/JUnit 内联推导、MCP 内联、REST 缺失)⇒ 新增
+  `findings.finding_category` / `split_finding_counts` 作唯一定义,七个读取点
+  全部改为调用它。REST 的 `Job.hygiene_count` 进 summary/detail/webhook;
+  `jobs` 表加列并引入**本项目首个迁移机制**(`_ADDED_COLUMNS` +
+  `PRAGMA table_info` 自省 + `ALTER TABLE ADD COLUMN`,幂等,老行读回 0,
+  不需要 `user_version`)。顺带修两处存量不一致:MCP 的 hygiene 计数原本在
+  **截断前**取数,与截断后的 `finding_count` 口径不同 ⇒ 超限时
+  `finding_count - hygiene_count` 可为负;异步 job 视图的输出 schema 自 411
+  就声明了 `hygiene_count` 而实现一直没给。
+  守卫 `tests/test_phase421_rest_hygiene_count.py` 16 例:三类输入形态、旧产物
+  兼容、REST/webhook、持久化往返、**老库迁移**(手工建 pre-421 表)、
+  **七个调用点的源码断言**(只测函数本体挡不住某处又抄回去)、「定义只允许出现
+  一次」。变异 3/3;邻接 190 passed、MCP 65 passed、ruff 零。
+  **门禁(2.3.0 树,`--jobs 2`)**:全量 **333/333 文件全绿**、**exit 0**、
+  **2520s**、**333 文件 in-gate 绿**、**0 个文件需要单跑复验**、
+  **skip 19 个 / 10 文件**(其中 **2 个整文件零贡献**:`test_oracle_default_sent`
+  / `stored_e2e_acceptance`)。首轮全量门 332/333——`test_phase376` 批内
+  2×540s 超时(日志 20 个点、零失败标记),单跑 4 次 1.8s 全绿、与最慢邻居
+  `phase209_spa_route_delivery` 并行 3.0s 绿、该文件七轮历史均 2.3–3.2s ⇒
+  环境事件;次轮原生绿。精度门 sync 36/0/28/0(161.2s/330s)、async
+  36/0/27/0 1 SKIP(163.0s/350s,零重试);async 首跑 513.9s 被性能门判
+  FAILED,逐例耗时之和仅 243.9s + 3×90s 重试 ⇒ §8.42 记的口径缺陷第二次
+  显形,复跑 163.0s 证明非回归。**定版 2.3.0**。
 - **[Unreleased] / Phase 420(2026-12-04,全量门原生 PASSED + 口径刷新)**:Phase 419
   之后的首轮全量门(树 `2b607cf`,工作树干净,`--jobs 2`、scratch 重定向、关
   tmp_path 清理):**332/332 文件全绿**、**332 文件 in-gate 绿**、**0 个文件需要

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from ..findings import CATEGORY_HYGIENE, finding_category
 from .common import _tool_version
 
 
@@ -107,12 +108,12 @@ def build_sarif(findings: list, target: str, meta: dict) -> str:
     }
     results = []
     seen_rule_types: set[str] = set()  # finding types that appeared
-    # Phase 411: SARIF feeds code-scanning dashboards, where every result is
-    # an alert someone must triage.  A TT configuration note is not an alert;
-    # hygiene stays in the human/JSON/CSV report.
+    # Phase 411/421: SARIF feeds code-scanning dashboards, where every result
+    # is an alert someone must triage.  A TT configuration note is not an
+    # alert; hygiene stays in the human/JSON/CSV report.  One rule, one
+    # definition -- findings.finding_category.
     xss_findings = [f for f in findings
-                    if (f.data if hasattr(f, "data") else f).get(
-                        "category", "xss") != "hygiene"]
+                    if finding_category(f) != CATEGORY_HYGIENE]
     for f in xss_findings:
         d = f.data if hasattr(f, "data") else f
         sev = d.get("severity", "info")

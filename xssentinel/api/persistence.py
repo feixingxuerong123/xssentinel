@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     error            TEXT,
     findings         TEXT NOT NULL DEFAULT '[]',
     finding_count    INTEGER NOT NULL DEFAULT 0,
+    hygiene_count    INTEGER NOT NULL DEFAULT 0,
     high_severity_count INTEGER NOT NULL DEFAULT 0,
     requests_made    INTEGER NOT NULL DEFAULT 0,
     waf_name         TEXT,
@@ -97,6 +98,24 @@ class SqliteJobStore:
             path, check_same_thread=False, isolation_level=None)
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(_SCHEMA)
+        self._ensure_columns()
+
+    # Columns added after the first release.  ``CREATE TABLE IF NOT EXISTS``
+    # is a no-op on an existing database, so a long-lived jobs.db would keep
+    # the old shape and every stored row would come back without the new
+    # column.  ALTER TABLE ADD COLUMN with a DEFAULT covers this; introspecting
+    # first keeps the step idempotent, so reopening the same file is harmless.
+    _ADDED_COLUMNS = (
+        ("hygiene_count", "INTEGER NOT NULL DEFAULT 0"),
+    )
+
+    def _ensure_columns(self) -> None:
+        have = {row[1] for row in
+                self._conn.execute("PRAGMA table_info(jobs)")}
+        for name, decl in self._ADDED_COLUMNS:
+            if name not in have:
+                self._conn.execute(
+                    f"ALTER TABLE jobs ADD COLUMN {name} {decl}")
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -145,9 +164,10 @@ class SqliteJobStore:
                 """INSERT OR REPLACE INTO jobs
                    (scan_id, target_url, method, params, data, options,
                     state, created_at, started_at, finished_at, error,
-                    findings, finding_count, high_severity_count,
-                    requests_made, waf_name, coverage_summary, seq)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    findings, finding_count, hygiene_count,
+                    high_severity_count, requests_made, waf_name,
+                    coverage_summary, seq)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (scan_id,
                  job_dict.get("target_url", ""),
                  job_dict.get("method", "GET"),
@@ -159,6 +179,7 @@ class SqliteJobStore:
                  job_dict.get("error"),
                  findings,
                  int(job_dict.get("finding_count", 0)),
+                 int(job_dict.get("hygiene_count", 0)),
                  int(job_dict.get("high_severity_count", 0)),
                  int(job_dict.get("requests_made", 0)),
                  job_dict.get("waf_name"),
@@ -251,6 +272,7 @@ def job_to_store_dict(job) -> dict[str, Any]:
         "error": job.error,
         "findings": job.findings,
         "finding_count": job.finding_count,
+        "hygiene_count": job.hygiene_count,
         "high_severity_count": job.high_severity_count,
         "requests_made": job.requests_made,
         "waf_name": job.waf_name,
@@ -281,6 +303,7 @@ def store_dict_to_job(d: dict[str, Any]):
         error=d.get("error"),
         findings=d.get("findings") or [],
         finding_count=int(d.get("finding_count", 0)),
+        hygiene_count=int(d.get("hygiene_count", 0)),
         high_severity_count=int(d.get("high_severity_count", 0)),
         requests_made=int(d.get("requests_made", 0)),
         waf_name=d.get("waf_name"),

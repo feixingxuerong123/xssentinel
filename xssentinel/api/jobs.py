@@ -23,6 +23,8 @@ import threading
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
+
+from ..core.findings import split_finding_counts
 from typing import Callable
 
 
@@ -62,7 +64,12 @@ class Job:
     finished_at: str = ""
     error: str | None = None
     findings: list[dict] = field(default_factory=list)
+    # Phase 411/421: `finding_count` stays "every entry returned" (the MCP and
+    # REST surfaces have used it that way since Phase 377), and the hygiene
+    # subset gets its own number.  A client that prints only finding_count
+    # would otherwise report TT no_policy notes as XSS findings.
     finding_count: int = 0
+    hygiene_count: int = 0
     high_severity_count: int = 0
     requests_made: int = 0
     waf_name: str | None = None
@@ -117,6 +124,7 @@ class Job:
             "finished_at": self.finished_at,
             "error": self.error,
             "finding_count": self.finding_count,
+            "hygiene_count": self.hygiene_count,
             "high_severity_count": self.high_severity_count,
             "requests_made": self.requests_made,
             "waf_name": self.waf_name,
@@ -426,6 +434,9 @@ class JobManager:
                 raise JobNotFoundError(scan_id)
             job.findings = list(findings)
             job.finding_count = len(job.findings)
+            # Phase 421: same rule as the report and the MCP tool -- one
+            # definition in findings.finding_category, not a fourth copy.
+            _, job.hygiene_count = split_finding_counts(job.findings)
             job.high_severity_count = sum(
                 1 for f in job.findings
                 if (f.get("severity") or "").lower() in ("high", "critical")

@@ -100,6 +100,7 @@ from collections import OrderedDict
 from urllib.parse import urlparse
 
 from ..core.egress import origin as _url_origin
+from ..core.findings import split_finding_counts
 from ..core.scoping import _matches as _host_matches_pattern
 from ..core.target_url import split_target_url
 from .mcp_schemas import (
@@ -739,16 +740,17 @@ def run_scan_tool(args: dict, cancel_event=None, emit=None) -> dict:
                             oob_collect=False)
         scanner.dedup()
         total_findings = len(scanner.findings)
-        # Phase 411: hygiene notes (TT no_policy / policy_unused) stay in the
-        # result but are counted separately -- an agent must not report
-        # "N findings" when some of them are page-configuration notes.
-        hygiene_total = sum(
-            1 for f in scanner.findings
-            if (f.to_dict() if hasattr(f, "to_dict") else dict(f)).get(
-                "category") == "hygiene")
         findings = [_compact_finding(f.to_dict() if hasattr(f, "to_dict")
                                      else dict(f))
                     for f in scanner.findings][:_MAX_FINDINGS]
+        # Phase 411/421: hygiene notes (TT no_policy / policy_unused) stay in
+        # the result but are counted separately -- an agent must not report
+        # "N findings" when some of them are page-configuration notes.  The
+        # rule is findings.finding_category, not a private copy, and the count
+        # is taken over the SAME list finding_count describes (post-truncation):
+        # a full-length hygiene count beside a truncated finding_count would
+        # let "xss = finding_count - hygiene_count" go negative.
+        _, hygiene_total = split_finding_counts(findings)
     except Exception as e:                      # scan failure is a tool error
         return {"content": [{"type": "text",
                              "text": f"scan failed: {type(e).__name__}: {e}"}],
@@ -1384,6 +1386,10 @@ def run_scan_status_tool(args: dict, cancel_event=None, emit=None) -> dict:
         "finished_at": job.finished_at,
         "error": job.error,
         "finding_count": job.finding_count,
+        # Phase 421: the async job view declared this in its output schema
+        # since Phase 411 but never filled it -- a schema that promises a
+        # field the implementation omits is a lie the tests did not catch.
+        "hygiene_count": job.hygiene_count,
         "total_findings": meta.get("total_findings", job.finding_count),
         "truncated": bool(meta.get("truncated", False)),
         "truncation_hint": meta.get("truncation_hint"),
