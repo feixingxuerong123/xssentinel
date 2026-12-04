@@ -42,9 +42,13 @@ Phase 411 为此专门抽出的 `is_scored_xss`——那个函数的注释原话
 `test_range7_construct_browser` Playwright `Error`),单跑分别 17 passed/176s
 与 16 passed/10s(批内 739s / 91s)。连续三次全量门(`--jobs 4`)的失败集合
 互不相同,只有 `test_fix_advice_coverage` 那次是真回归。**结论:本机 `--jobs 4`
-下浏览器文件会互相抢 CPU 到超时,原生判词不稳定**;已写进 CONTRIBUTING,
-并注明 `--jobs 2` 的稳定性**尚未实测**。三次的等效判词是 332/332,
-但**本轮仍不宣称原生 full PASSED**。
+下浏览器文件会互相抢 CPU 到超时,原生判词不稳定**;已写进 CONTRIBUTING。
+
+**降档也没换来稳定(`--jobs 2` 实测)**:331/332、墙钟 **1846s**(比 jobs=4 慢
+约 30%),唯一红仍是 `test_dom_sink_matrix`(2×540s 超时,单跑 176s)。
+**瓶颈在浏览器层,不在并发档位**——这条负结果推翻了「用 `--jobs 2` 就能拿原生
+PASSED」的假设,已同步改写 CONTRIBUTING。可行方向是把 playwright 文件放进
+独立串行阶段,需单独一轮实现与实测,尚未做。**本轮仍不宣称原生 full PASSED。**
 
 ### Changed(2026-12-04,Phase 417):`dom_engine.py` 2620 → 1383,JS 层与纯谓词分家
 
