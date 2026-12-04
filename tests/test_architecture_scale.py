@@ -249,3 +249,105 @@ def test_architecture_report_table_quotes_report_budgets():
     assert quoted == REPORT_BUDGETS, (
         "ARCHITECTURE.md's report table disagrees with REPORT_BUDGETS: "
         f"doc={quoted}, code={REPORT_BUDGETS}")
+
+
+# ---------------------------------------------------------------------------
+# Everything else above the threshold.  No Mixin split, no format split: these
+# are the modules that were simply never measured, and the point is to measure
+# them before deciding whether to split any of them.
+# ---------------------------------------------------------------------------
+
+#: Phase 416: a module over ``LARGE_MODULE_THRESHOLD`` lines must have a
+#: ceiling somewhere -- here, in BUDGETS, or in REPORT_BUDGETS.  The ceiling is
+#: the measured size plus ~10%; none of these files is being split this round,
+#: so the number is a ratchet, not a target.
+LARGE_MODULE_BUDGETS = {
+    "api/mcp_server.py": 3560,
+    "core/dom_engine.py": 2880,
+    "__main__.py": 2495,
+    "core/verifier.py": 1960,
+    "api/server.py": 1780,
+    "cli_runner.py": 1760,
+    "core/sandbox.py": 1600,
+    "core/report_ai.py": 1310,
+    "core/sandbox_parser.py": 1280,
+    "core/csp.py": 1145,
+    "core/passive_proxy.py": 1135,
+}
+
+#: Why 1000: below this a module is still readable in one sitting, and a table
+#: that lists 40 files gets skimmed.  Above it, "nobody measured this" is how
+#: scanner.py reached 2638 without a single failure.
+LARGE_MODULE_THRESHOLD = 1000
+
+_PKG_ROOT = os.path.join(_ROOT, "xssentinel")
+
+
+def _pkg_rel(dirpath: str, filename: str) -> str:
+    return os.path.relpath(os.path.join(dirpath, filename),
+                           _PKG_ROOT).replace(os.sep, "/")
+
+
+def _all_budgets() -> dict[str, int]:
+    """rel-path -> ceiling, from all three tables, refusing duplicates.
+
+    Three tables exist because they were introduced for three different
+    reasons (Mixin split, format split, never measured); a file in two of them
+    would have two ceilings and the lower one would silently win.
+    """
+    out = {f"core/{name}": ceiling for name, ceiling in BUDGETS.items()}
+    for name, ceiling in REPORT_BUDGETS.items():
+        rel = f"core/report/{name}"
+        assert rel not in out, f"budgeted twice: {rel}"
+        out[rel] = ceiling
+    for rel, ceiling in LARGE_MODULE_BUDGETS.items():
+        assert rel not in out, f"budgeted twice: {rel}"
+        out[rel] = ceiling
+    return out
+
+
+def test_every_large_module_is_budgeted():
+    """Derived from the tree: a module that grows past the threshold is caught.
+
+    This is the direction that was missing entirely -- a file that nobody put
+    in a table was invisible, which is the state scanner.py was in before
+    Phase 347.
+    """
+    budgets = _all_budgets()
+    unbudgeted = []
+    for dirpath, _dirnames, filenames in os.walk(_PKG_ROOT):
+        for filename in filenames:
+            if not filename.endswith(".py"):
+                continue
+            rel = _pkg_rel(dirpath, filename)
+            if rel in budgets:
+                continue
+            n = _line_count(os.path.join(dirpath, filename))
+            if n > LARGE_MODULE_THRESHOLD:
+                unbudgeted.append(f"{rel}: {n} > {LARGE_MODULE_THRESHOLD}")
+    assert not unbudgeted, (
+        "these modules are large and measured by nothing -- add them to "
+        "LARGE_MODULE_BUDGETS (measured + ~10%) in the same commit:/n  "
+        + "\n  ".join(sorted(unbudgeted)))
+
+
+def test_no_module_exceeds_its_budget():
+    over = []
+    for rel, ceiling in sorted(_all_budgets().items()):
+        actual = _line_count(os.path.join(_PKG_ROOT, rel))
+        if actual > ceiling:
+            over.append(f"{rel}: {actual} > {ceiling} (+{actual - ceiling})")
+    assert not over, (
+        "module over budget -- split it, or raise the ceiling in this commit "
+        "and say why in the message:/n  " + "\n  ".join(over))
+
+
+def test_large_module_budgets_have_headroom_but_are_not_decorative():
+    loose = []
+    for rel, ceiling in sorted(_all_budgets().items()):
+        actual = _line_count(os.path.join(_PKG_ROOT, rel))
+        if actual and ceiling > actual * 1.25:
+            loose.append(f"{rel}: budget {ceiling} vs actual {actual}")
+    assert not loose, (
+        "headroom above 25% makes the ceiling unfalsifiable:/n  "
+        + "\n  ".join(loose))

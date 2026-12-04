@@ -43,6 +43,18 @@
 `except Exception` 静默吞掉，Phase 413 实测 HTML 少掉一整节且无红测）；新子包
 必须同时进 `pyproject.toml` 的 `packages`（editable 安装看不出来，wheel 会缺）。
 
+### 其余大模块：先量，再决定拆
+
+`api/mcp_server.py`（3234）、`core/dom_engine.py`（2620）、`__main__.py`（2268）
+等 11 个模块超过 1000 行，此前没有任何测量——这正是 `scanner.py` 在 Phase 347
+之前的状态。Phase 416 起它们进 `LARGE_MODULE_BUDGETS`（实测 + ~10%），覆盖方向
+由遍历 `xssentinel/**/*.py` 派生：**任何模块越过 1000 行而未登记即红**，不靠
+谁记得；同一文件也不许进两张表（两条上限，低的会静默生效）。
+
+数字只存在于 `tests/test_architecture_scale.py`，文档不复制一份——复制就需要
+第二条同源断言（Phase 412 的教训）。本轮**不改产品代码、不拆任何文件**：先让
+长胖可见，再按收益决定拆哪一个。
+
 ### 契约：组合体的可用面 = 全部成员的并集
 
 Mixin 引用核心类造好的属性、核心类回调 Mixin 带进来的方法——这些链接**没有任何

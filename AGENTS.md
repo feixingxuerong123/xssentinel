@@ -36,6 +36,11 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
   `core.X` 必须写 `from .. import X`,否则 `ImportError` 会被 `except Exception`
   静默吞掉(Phase 413 实测:HTML 少掉一整节且无红测)。新子包必须同时进
   `pyproject.toml` 的 `packages`:editable 安装看不出来,wheel 里会缺。
+- 行数预算分三张表,按引入理由分开:`BUDGETS`(scanner Mixin 家族)、
+  `REPORT_BUDGETS`(报告包)、`LARGE_MODULE_BUDGETS`(其余 >1000 行的模块)。
+  **>1000 行的模块必须在其中一张表里**——覆盖由遍历 `xssentinel/**/*.py`
+  派生,新长胖的文件直接红,不靠谁记得;同一文件不得出现在两张表(两条上限,
+  低的会静默生效)。数字只存在测试里,文档不复述(复述就要第二条同源断言)。
 
 ### 工程纪律(从 300+ 个 Phase 的实测教训蒸馏;完整论证见归档对应段落)
 
@@ -64,6 +69,13 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 416(2026-12-04,大模块纳入预算)**:新增
+  `LARGE_MODULE_BUDGETS`——11 个 >1000 行、此前零测量的模块(`api/mcp_server`
+  3234、`core/dom_engine` 2620、`__main__` 2268、`core/verifier` 1784、
+  `api/server` 1619、`cli_runner` 1601、`core/sandbox` 1456、`core/report_ai`
+  1191、`core/sandbox_parser` 1166、`core/csp` 1042、`core/passive_proxy`
+  1031),上限=实测+~10%。覆盖由目录遍历派生(越过 1000 行未登记即红),
+  三张表不许重叠;变异 3/3。**不改产品代码、不拆文件**。
 - **[Unreleased] / Phase 415(2026-12-04,全量门 328/332 定因)**:Phase 411–414
   之后的首轮全量门。唯一本轮回归是 `test_fix_advice_coverage`(Phase 413 拆包
   后仍 `open(core/report.py)`)→ 改为遍历包并去 future-import 后拼接,变异 1/1

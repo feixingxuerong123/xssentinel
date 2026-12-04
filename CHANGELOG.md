@@ -16,6 +16,26 @@
 
 ## [Unreleased]
 
+### Added(2026-12-04,Phase 416):把「没人量的大文件」纳入预算(只加测量,不改代码)
+
+拆 `report.py` 时发现的问题不只是它大,而是**大而无人测量**:`mcp_server.py`
+3234 行、`dom_engine.py` 2620、`__main__.py` 2268 都不在任何预算表里,涨多少
+都不会有测试响。这正是 `scanner.py` 在 Phase 347 之前的状态。
+
+- 新增 `LARGE_MODULE_BUDGETS`:11 个 >1000 行、此前零测量的模块
+  (`api/mcp_server` 3234、`core/dom_engine` 2620、`__main__` 2268、
+  `core/verifier` 1784、`api/server` 1619、`cli_runner` 1601、
+  `core/sandbox` 1456、`core/report_ai` 1191、`core/sandbox_parser` 1166、
+  `core/csp` 1042、`core/passive_proxy` 1031),上限 = 实测 + ~10%。
+- **覆盖方向由目录遍历派生**:任何模块越过 1000 行而未登记即红。这是原先完全
+  缺失的方向——不在表里的文件等于不存在。
+- **三张表不许重叠**:同一文件两条上限,低的会静默生效。`_all_budgets()`
+  在构建时直接断言。
+- 余量上限 25% 沿用 Mixin 表的规则(上限不能高到永不触发)。
+- 变异 **3/3**:删一条登记 → 1 红;上限压到实测以下 → 1 红;同一文件进两张表
+  → 3 红;三次均字节还原后 12 绿。
+- **本轮不改任何产品代码,也不拆任何文件**:先让长胖可见,再按收益决定拆哪个。
+
 ### Fixed(2026-12-04,Phase 415):拆包打断的源码闸——`test_fix_advice_coverage` 硬编码 `report.py`
 
 全量门 **328/332** 里,唯一由本轮引入的红是这个文件:Phase 413 把
