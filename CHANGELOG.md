@@ -16,6 +16,27 @@
 
 ## [Unreleased]
 
+### Fixed(2026-12-04,Phase 418):FP 门自己抄了一份判定,把 hygiene 当误报
+
+Phase 417 后的全量门 **331/332**,唯一红是 `test_benchmark_fp.py`:2/81 负例
+(`neg-clobber-01/02`)被判误报。这两条正是 Phase 411 把 safe twin 从
+`dl.href` 改回 `dl.innerHTML` 的用例——它们合法地带着一条 TT `no_policy`
+(medium, `category=hygiene`),而 runner 的 `_is_detected` 早已把 hygiene 排除
+在 XSS 判定之外。
+
+问题是这个测试**自己抄了一份过滤条件**(severity + csp 前缀 + info),没走
+Phase 411 为此专门抽出的 `is_scored_xss`——那个函数的注释原话就是「第二份副本
+是评分器和它的测试漂移的方式」。两处过滤(单例 + 聚合 FPR)都改用它。
+
+**为什么 Phase 415 的全量门没抓到**:那一轮 `test_benchmark_fp` 因 loopback
+健康门整文件跳过 82 例,skip 清单里写着;这轮机器健康、它真的跑了,红才出现。
+「绿」和「跑过」是两个词的又一例。
+
+- 变异 **1/1**:去掉 `is_scored_xss` 那一行 → 2 红(clobber 两例),字节还原
+  后 94 绿。
+- 单文件 **94 passed**(此前 82 passed / 9 skipped / 3 failed——健康门不触发
+  时才真正跑到这两条)。
+
 ### Changed(2026-12-04,Phase 417):`dom_engine.py` 2620 → 1383,JS 层与纯谓词分家
 
 `dom_engine.py` 是最大的一处未拆结构,但**不能拆成包**:测试用

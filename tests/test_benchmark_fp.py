@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from benchmark.server import load_routes, BenchmarkHandler  # noqa: E402
+from benchmark.runner import is_scored_xss  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -123,10 +124,16 @@ def test_no_false_positive(benchmark_server, case):
                         data={}, oob_collect=False)
     scanner.dedup()
 
-    # Filter out informational/low findings (CSP analysis, etc.)
+    # Filter out informational/low findings (CSP analysis, etc.).
+    # Phase 418: the hygiene channel is not an XSS claim -- use the scorer's
+    # own rule instead of a second copy of it.  The copy is why the two clobber
+    # safe twins (which legitimately carry a TT `no_policy` note since Phase
+    # 411) counted as false positives here while the accuracy gate scored them
+    # TN.
     xss_findings = [
         f for f in scanner.findings
         if f.data.get("severity") in ("high", "medium", "critical")
+        and is_scored_xss(f.data)
         and not str(f.data.get("type", "")).startswith("csp_")
         and f.data.get("type") not in ("info",)
     ]
@@ -180,6 +187,7 @@ def test_overall_fpr_zero(benchmark_server):
         xss_findings = [
             f for f in scanner.findings
             if f.data.get("severity") in ("high", "medium", "critical")
+            and is_scored_xss(f.data)
             and not str(f.data.get("type", "")).startswith("csp_")
             and f.data.get("type") not in ("info",)
         ]

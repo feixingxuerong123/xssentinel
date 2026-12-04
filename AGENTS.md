@@ -69,6 +69,11 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 418(2026-12-04,FP 门与评分器同源)**:Phase 417 后全量门
+  **331/332**,唯一红 `test_benchmark_fp.py`:2/81 负例(`neg-clobber-01/02`,
+  Phase 411 改回 `innerHTML` 的 safe twin)被判误报——该测试自己抄了一份过滤
+  条件,没走 `is_scored_xss`。两处改用统一判定;变异 1/1;单文件 94 passed。
+  Phase 415 没抓到是因为那轮该文件被 loopback 健康门整文件跳过 82 例。
 - **[Unreleased] / Phase 417(2026-12-04,dom_engine 拆分)**:`dom_engine.py`
   2620 → **1383**,搬出 `dom_assets.py`(941,JS 层)与 `dom_probes.py`(400,
   纯谓词)。**不拆成包**:测试 `monkeypatch.setattr(dom_engine, "get_shared_browser")`
