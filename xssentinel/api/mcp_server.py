@@ -116,6 +116,7 @@ from .mcp_schemas import (
     _MAX_FINDINGS as _MAX_FINDINGS,
     _OUTPUT_SAFETY as _OUTPUT_SAFETY,
     _TOOL_ANNOTATIONS as _TOOL_ANNOTATIONS,
+    _TOOL_ANNOTATION_OVERRIDES as _TOOL_ANNOTATION_OVERRIDES,
     _TOOL_CSP_ANALYZE_OUTPUT as _TOOL_CSP_ANALYZE_OUTPUT,
     _TOOL_CSP_SCHEMA as _TOOL_CSP_SCHEMA,
     _TOOL_DISCOVER_OUTPUT as _TOOL_DISCOVER_OUTPUT,
@@ -218,6 +219,14 @@ _scope_lock = threading.Lock()
 _scope_mode = "open"
 _scope_patterns: tuple = ()
 _scope_pins: set = set()
+#: Phase T1: origins with an IN-FLIGHT call in TOFU mode.  A pin is written
+#: only on success (Phase 383), but the decision to ADMIT a call has to be
+#: made before its first request.  Without this reservation, two concurrent
+#: tools/call frames both see an empty pin set, both pass the gate, and the
+#: second one has already sent traffic by the time the first one pins.
+#: Counted per origin so two calls to the SAME authorized target still run
+#: in parallel; a different origin is refused while any reservation exists.
+_scope_pending: dict = {}
 
 #: Environment fallback for MCP client configs that cannot pass argv.
 _ENV_ALLOW_HOSTS = "XSSENTINEL_MCP_ALLOW_HOSTS"
@@ -240,7 +249,7 @@ def configure_scope(allow_hosts=None, allow_any_host: bool = False) -> dict:
     CLI's import gate).  With neither patterns nor the explicit opt-out the
     server starts in first-use-pinning ("tofu") mode.
     """
-    global _scope_mode, _scope_patterns, _scope_pins
+    global _scope_mode, _scope_patterns, _scope_pins, _scope_pending
     if not allow_hosts and not allow_any_host:
         raw = os.environ.get(_ENV_ALLOW_HOSTS, "")
         allow_hosts = [p for p in raw.replace(",", " ").split() if p]
@@ -252,6 +261,7 @@ def configure_scope(allow_hosts=None, allow_any_host: bool = False) -> dict:
     patterns = tuple(baseline_hosts((), extra=allow_hosts or ()))
     with _scope_lock:
         _scope_pins = set()
+        _scope_pending = {}
         if allow_any_host:
             _scope_mode = "open"
             _scope_patterns = ()
@@ -276,15 +286,22 @@ def scope_summary() -> dict:
 
 def _clear_scope_state() -> None:
     """Test isolation: back to the library default (open, no pins)."""
-    global _scope_mode, _scope_patterns, _scope_pins
+    global _scope_mode, _scope_patterns, _scope_pins, _scope_pending
     with _scope_lock:
         _scope_mode = "open"
         _scope_patterns = ()
         _scope_pins = set()
+        _scope_pending = {}
 
 
-def _scope_denial(url) -> "str | None":
-    """Denial sentence for an out-of-scope target, or None when allowed.
+def _scope_decision(url, *, reserve: bool = False):
+    """The ONE definition of the authorization decision.
+
+    ``reserve=False`` is a pure read (what the unit tests and denial hints
+    use).  ``reserve=True`` additionally claims the origin under the same
+    lock, so check-and-admit is atomic.  Both paths return
+    ``(denial_sentence_or_None, reservation_token_or_None)``; only the
+    reserving path can return a token.
 
     Unparseable URLs pass here -- the runner's own absolute-http(s)
     validation rejects them, and a scope gate that answered malformed
@@ -292,22 +309,63 @@ def _scope_denial(url) -> "str | None":
     """
     org = _url_origin(url)
     if not org:
-        return None
+        return None, None
     with _scope_lock:
         if _scope_mode == "open":
-            return None
+            return None, None
         if _scope_mode == "allowlist":
             if _host_matches_pattern(org[1], _scope_patterns):
-                return None
+                return None, None
             allowed = "hosts " + ", ".join(_scope_patterns)
         else:                                    # tofu
-            if not _scope_pins or org in _scope_pins:
-                return None
-            allowed = ("pinned origin(s) " + ", ".join(
-                sorted(_origin_str(o) for o in _scope_pins)))
+            claimed = _scope_pins or set(_scope_pending)
+            if not claimed or org in claimed:
+                if reserve:
+                    _scope_pending[org] = _scope_pending.get(org, 0) + 1
+                    return None, org
+                return None, None
+            if _scope_pins:
+                allowed = ("pinned origin(s) " + ", ".join(
+                    sorted(_origin_str(o) for o in _scope_pins)))
+            else:
+                # A reservation is in flight but no call has succeeded yet.
+                # Listing "pinned origin(s) " with nothing after it tells the
+                # agent nothing; name the origin that owns the window.
+                allowed = ("origin claimed by the in-flight call(s) "
+                           + ", ".join(sorted(_origin_str(o)
+                                              for o in _scope_pending)))
     return (f"target outside authorized scope: {url} "
             f"(authorized: {allowed}; only the operator can extend the "
-            f"scope -- --allow-host / {_ENV_ALLOW_HOSTS} at server start)")
+            f"scope -- --allow-host / {_ENV_ALLOW_HOSTS} at server start)"), None
+
+
+def _scope_denial(url) -> "str | None":
+    """Denial sentence for an out-of-scope target, or None when allowed."""
+    return _scope_decision(url)[0]
+
+
+def _scope_reserve(url):
+    """Atomically check scope and reserve the origin for one in-flight call."""
+    return _scope_decision(url, reserve=True)
+
+
+def _release_pending_locked(token) -> None:
+    """Decrement one in-flight reservation.  Caller holds ``_scope_lock``."""
+    if token is None:
+        return
+    left = _scope_pending.get(token, 0) - 1
+    if left <= 0:
+        _scope_pending.pop(token, None)
+    else:
+        _scope_pending[token] = left
+
+
+def _scope_release(token) -> None:
+    """Release a reservation on failure, cancellation or cache replay."""
+    if token is None:
+        return
+    with _scope_lock:
+        _release_pending_locked(token)
 
 
 def _pin_scope(url) -> None:
@@ -340,7 +398,9 @@ def _modernize_tools(tools: list) -> list:
     """
     titles = {**_TOOL_TITLES, **_ASYNC_TOOL_TITLES}
     return [dict(tool, title=titles[tool["name"]],
-                 annotations=dict(_TOOL_ANNOTATIONS))
+                 annotations={**_TOOL_ANNOTATIONS,
+                              **_TOOL_ANNOTATION_OVERRIDES.get(
+                                  tool["name"], {})})
             for tool in list(tools) + _ASYNC_TOOL_DEFINITIONS]
 
 
@@ -2112,8 +2172,12 @@ def _tool_call(params, cancel_event=None, emit=None, modern: bool = False):
     # pre-flight probe included, so a refused call sends zero requests.
     # scan_status takes no url and is not gated; every other tool's schema
     # carries one.
+    # Phase T1: reserve BEFORE the first request is built.  Check and claim
+    # happen under one lock, so two concurrent frames to different origins
+    # can no longer both observe an empty pin set and slip through.
+    reservation = None
     if (schema.get("properties") or {}).get("url") and normalized.get("url"):
-        denial = _scope_denial(normalized["url"])
+        denial, reservation = _scope_reserve(normalized["url"])
         if denial:
             return {"content": [{"type": "text", "text": denial}],
                     "isError": True}
@@ -2125,12 +2189,14 @@ def _tool_call(params, cancel_event=None, emit=None, modern: bool = False):
     if modern:
         budget_s, budget_err = _client_budget_seconds(params)
         if budget_err:
+            _scope_release(reservation)
             return {"content": [{"type": "text", "text": budget_err}],
                     "isError": True}
         if budget_s is not None:
             normalized, budget_err = _apply_client_budget(
                 schema, normalized, budget_s)
             if budget_err:
+                _scope_release(reservation)
                 return {"content": [{"type": "text", "text": budget_err}],
                         "isError": True}
             client_budget_s = budget_s
@@ -2145,6 +2211,7 @@ def _tool_call(params, cancel_event=None, emit=None, modern: bool = False):
         cache_meta, cache_scope, cache_ttl_ms, cache_err = _cache_policy(
             params)
         if cache_err:
+            _scope_release(reservation)
             return {"content": [{"type": "text", "text": cache_err}],
                     "isError": True}
         if cache_scope != "none" and cache_ttl_ms > 0:
@@ -2152,6 +2219,8 @@ def _tool_call(params, cancel_event=None, emit=None, modern: bool = False):
     if cache_key is not None:
         hit = _cache_lookup(cache_key, time.monotonic())
         if hit is not None:
+            # A replay sends nothing and therefore pins nothing.
+            _scope_release(reservation)
             cached_result, ttl_ms, scope = hit
             return _stamp_cache(cached_result, True, scope, ttl_ms)
     if emit is not None:
@@ -2219,6 +2288,12 @@ def _tool_call(params, cancel_event=None, emit=None, modern: bool = False):
                      "clientTimeoutMs or narrow the scan)")
         return {"content": [{"type": "text", "text": text}],
                 "isError": True}
+    finally:
+        # Phase T1: every path out of here -- success, isError, cancellation,
+        # timeout, or an exception nobody caught -- gives the reservation
+        # back.  A failed first call must not burn the pin (Phase 383), and
+        # a leaked reservation would wedge the server onto one origin.
+        _scope_release(reservation)
 
 
 def dispatch_message(msg: dict, *, cancel_event=None, emit=None):

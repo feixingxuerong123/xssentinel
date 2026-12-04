@@ -7,6 +7,9 @@ dist/
 .venv/
 venv/
 
+# 评估 / 临时产物(本轮实测报告、一次性脚本、靶场日志)
+.cache/
+
 # 测试 / 覆盖率
 .pytest_cache/
 .coverage
