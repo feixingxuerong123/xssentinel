@@ -38,6 +38,16 @@ EXPECTED_HINTS = {
     "openWorldHint": True,
     "idempotentHint": False,
 }
+# Phase T2: scan_status polls a LOCAL job record -- no request leaves the
+# process, and repeated polls have no extra effect.  It accepts cancel=true,
+# so readOnlyHint must stay false.  The old blanket hints made MCP hosts
+# demand a confirmation before every poll and refuse to cache/parallelise.
+_STATUS_HINTS = {
+    "readOnlyHint": False,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": True,
+}
 
 
 def _tools(frame):
@@ -64,7 +74,10 @@ def test_modern_tools_list_declares_every_hint():
                           + len(m._ASYNC_TOOL_DEFINITIONS)) == 9
     for tool in tools:
         assert tool["title"] == expected_titles[tool["name"]]
-        assert tool["annotations"] == EXPECTED_HINTS, tool["name"]
+        expected = _STATUS_HINTS if tool["name"] == "xssentinel_scan_status" \
+            else EXPECTED_HINTS
+        assert tool["annotations"] == expected, tool["name"]
+        assert set(tool["annotations"]) == set(EXPECTED_HINTS)
         assert tool["inputSchema"] and tool["outputSchema"]
 
 
@@ -95,3 +108,22 @@ def test_annotations_are_wired_only_into_the_modern_branch():
         and calls[0] in list(ast.walk(n))
         for n in ast.walk(fn))
     assert guarded, "catalogue modernization escaped the modern-era guard"
+
+
+def test_scan_status_override_is_honest_about_cancel():
+    """The hint table is DATA, so a second copy in the wiring is the classic
+    failure mode here: pin both the values and the single lookup site."""
+    from xssentinel.api import mcp_schemas as s
+    assert s._TOOL_ANNOTATION_OVERRIDES == {
+        "xssentinel_scan_status": _STATUS_HINTS}
+    assert set(m._TOOL_ANNOTATION_OVERRIDES) == {"xssentinel_scan_status"}
+    # cancel=true is a real state change -- readOnly must not be claimed.
+    assert _STATUS_HINTS["readOnlyHint"] is False
+
+    src = open(m.__file__, encoding="utf-8").read()
+    fn = next(n for n in ast.parse(src).body
+              if isinstance(n, ast.FunctionDef)
+              and n.name == "_modernize_tools")
+    reads = [n for n in ast.walk(fn)
+             if isinstance(n, ast.Name) and n.id == "_TOOL_ANNOTATION_OVERRIDES"]
+    assert reads, "modernize path stopped consulting the override table"

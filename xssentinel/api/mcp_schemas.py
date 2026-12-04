@@ -770,6 +770,25 @@ _TOOL_ANNOTATIONS = {
     "openWorldHint": True,
     "idempotentHint": False,
 }
+# Phase T2: the conservative set above is right for every tool that sends
+# attack traffic, but scan_status is a different animal.  It reads a local
+# job record; it never contacts the target.  It DOES accept ``cancel=true``
+# (request_cancel + a wake-up event), so calling it strictly read-only would
+# be a NEW lie -- hence readOnlyHint stays false.  What was wrong:
+#   destructiveHint -- cancelling a job is a state change, not a destructive
+#                      update; platforms used it to demand a confirmation
+#                      before every status poll.
+#   openWorldHint   -- no request leaves the process; there is no open world.
+#   idempotentHint  -- repeated polls have no additional effect, and a second
+#                      cancel on the same id is a no-op too.
+_TOOL_ANNOTATION_OVERRIDES = {
+    "xssentinel_scan_status": {
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "openWorldHint": False,
+        "idempotentHint": True,
+    },
+}
 
 
 _INSTRUCTIONS = (
