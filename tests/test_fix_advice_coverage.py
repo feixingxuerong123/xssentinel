@@ -2,10 +2,15 @@
 
 What this locks
 ---------------
-``report.py`` maintains three hand-written maps keyed by finding type: the
+``core/report/`` maintains three hand-written maps keyed by finding type: the
 SARIF rule id (``type_rule``), the human rule name (``type_name``) and the
-interop description (:data:`_interop_type_desc`).  ``fix_advice.json`` is a
+interop description (:data:`_INTEROP_TYPE_NAME`).  ``fix_advice.json`` is a
 fourth, independent list.  Nothing tied them together, so they drifted.
+
+Phase 413 split ``report.py`` into one module per format, so the tables now
+live in ``sarif.py`` and ``common.py``; this gate reads the whole package,
+stripping ``from __future__`` lines before the join (they are only legal at
+the top of a module, so a naive concatenation is a SyntaxError).
 
 Measured on 2026-10-08: six types were **emitted by real scans** and rendered
 by the report, yet fell through to ``default_advice`` --
@@ -50,8 +55,30 @@ import os
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPORT_PY = os.path.join(ROOT, "xssentinel", "core", "report.py")
+REPORT_DIR = os.path.join(ROOT, "xssentinel", "core", "report")
 FIX_ADVICE_JSON = os.path.join(ROOT, "xssentinel", "data", "fix_advice.json")
+
+
+def _report_source() -> str:
+    """The report package's source, as one parseable text.
+
+    Each module is parsed on its own first: ``from __future__ import
+    annotations`` is only legal at the top of a module, so a naive join is a
+    SyntaxError.  The helper keeps the old single-string contract for the
+    extractors below, which only ever walk for dict literals.
+    """
+    parts = []
+    for name in sorted(os.listdir(REPORT_DIR)):
+        if not name.endswith(".py"):
+            continue
+        with open(os.path.join(REPORT_DIR, name), encoding="utf-8") as fh:
+            lines = [ln for ln in fh.read().splitlines()
+                     if not ln.startswith("from __future__ import")]
+        parts.append("\n".join(lines))
+    assert parts, (
+        f"the report package is empty or moved: {REPORT_DIR} -- this gate "
+        "parses report source to find the type tables")
+    return "\n\n".join(parts)
 
 # Non-type keys that share the report's map syntax (confidence values and
 # field names) -- excluded by name, not by a heuristic.
@@ -260,8 +287,7 @@ def report_type_map_offenders(report_source: str, source_root: str,
 # ---------------------------------------------------------------------------
 
 def test_every_emitted_report_type_has_dedicated_advice():
-    with open(REPORT_PY, encoding="utf-8") as fh:
-        report_source = fh.read()
+    report_source = _report_source()
     missing = missing_advice(
         report_source, os.path.join(ROOT, "xssentinel"))
     assert not missing, (
@@ -280,8 +306,7 @@ def test_intersection_is_not_empty():
     would be empty for the wrong reason -- the failure mode this project has
     already paid for twice (a gate that cannot report a violation).
     """
-    with open(REPORT_PY, encoding="utf-8") as fh:
-        report_source = fh.read()
+    report_source = _report_source()
     known = _report_known_types(report_source)
     emitted = _emitted_types(os.path.join(ROOT, "xssentinel"))
     assert len(known) >= 25, (
@@ -365,8 +390,7 @@ def test_report_tables_agree_on_every_emitted_type():
     human reads a sensible label) but absent from the SARIF rule map, so the
     machine-readable export silently degrades to the generic rule id.
     """
-    with open(REPORT_PY, encoding="utf-8") as fh:
-        report_source = fh.read()
+    report_source = _report_source()
     offenders = report_type_map_offenders(
         report_source, os.path.join(ROOT, "xssentinel"))
     assert not offenders, (
@@ -381,8 +405,7 @@ def test_report_table_extraction_is_not_vacuous():
     If either extraction silently returned ``set()``, the agreement check
     above would compare two empty sets and pass forever.
     """
-    with open(REPORT_PY, encoding="utf-8") as fh:
-        report_source = fh.read()
+    report_source = _report_source()
     interop = _interop_name_map(report_source)
     rules = _sarif_rule_map(report_source)
     assert len(interop) >= 25, f"interop table resolved to {len(interop)} keys"
@@ -456,8 +479,7 @@ def test_every_finding_construction_is_report_visible():
     in ``core/scenarios.py``, absent from every table, so the Burp/Nuclei
     exporters emitted ``"scenario (XSS)"`` and SARIF used the generic rule id.
     """
-    with open(REPORT_PY, encoding="utf-8") as fh:
-        report_source = fh.read()
+    report_source = _report_source()
     orphans = orphan_types(report_source, os.path.join(ROOT, "xssentinel"))
     assert not orphans, (
         "these types are constructed as Findings but named in neither report "
@@ -485,8 +507,7 @@ def test_detector_fails_on_a_known_violation():
     proof is self-contained: no file on disk is touched, the corpus is
     injected with the type removed.
     """
-    with open(REPORT_PY, encoding="utf-8") as fh:
-        report_source = fh.read()
+    report_source = _report_source()
 
     # Sanity: with the corpus as shipped, nothing is missing.
     assert not missing_advice(report_source, os.path.join(ROOT, "xssentinel"))

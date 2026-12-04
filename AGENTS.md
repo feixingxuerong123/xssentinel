@@ -64,6 +64,14 @@ XSS 漏洞自动化扫描器:双流水线架构(scanner Mixin 化 + advanced_lay
 
 ## 当前状态(2026-12-04)
 
+- **[Unreleased] / Phase 415(2026-12-04,全量门 328/332 定因)**:Phase 411–414
+  之后的首轮全量门。唯一本轮回归是 `test_fix_advice_coverage`(Phase 413 拆包
+  后仍 `open(core/report.py)`)→ 改为遍历包并去 future-import 后拼接,变异 1/1
+  (跳过 sarif → 4 红)。另 3 个红逐个定因:`test_p27_api` 单跑 87 passed(批内
+  loopback 超时)、`test_phase209_spa_route_delivery` 单跑 4 passed/31s(批内
+  2×540s 超时,4 个浏览器文件抢 CPU)、`test_spa_stored_persistence` 在 pre-412
+  工作树上同用例同错(本机 Playwright loop-leak)。**等效 331/332,不宣称原生
+  PASSED**;skip 110 / 14 文件,其中 2 个整文件零贡献。
 - **[Unreleased] / Phase 414(2026-12-04,HTML 报告写不出)**:`dom_dynamic_finding`
   把裸探针标记存进 `proof`(字符串),HTML 摘要行却按 dict 读
   `(d.get("proof") or {}).get("viewer_url")` ⇒ 任何含 DOM finding 的扫描

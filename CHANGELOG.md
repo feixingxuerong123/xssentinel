@@ -16,6 +16,33 @@
 
 ## [Unreleased]
 
+### Fixed(2026-12-04,Phase 415):拆包打断的源码闸——`test_fix_advice_coverage` 硬编码 `report.py`
+
+全量门 **328/332** 里,唯一由本轮引入的红是这个文件:Phase 413 把
+`report.py` 拆成包后,它 6 处 `open(.../core/report.py)` 全部
+`FileNotFoundError`。这道闸靠 **AST 解析报告源码**找三张按 finding type
+索引的表,拆包后表分别在 `sarif.py`(`type_rule`)与 `common.py`
+(`_INTEROP_TYPE_NAME`)。
+
+- 新增 `_report_source()`:遍历 `core/report/*.py` 读入,**去掉
+  `from __future__ import` 行再拼接**——`ast.parse` 不接受模块中间的 future
+  import,而这道闸只走 dict 字面量,拼接树等价于拆前的单文件。目录不存在时
+  显式 assert,不返回空串(空集合会让闸「通过」)。
+- 变异 **1/1**:跳过 `sarif.py` → 4 红(反空转断言 `len(known) >= 25` 先响),
+  字节还原后 12 绿。
+
+**同轮记录(不是本轮引入,逐个定因)**:
+
+| 文件 | 批内判词 | 单跑 | 定因 |
+|---|---|---|---|
+| `test_p27_api` | 1 failed(127.0.0.1:1 连接超时) | **87 passed** | 批内负载下 loopback 超时 |
+| `test_phase209_spa_route_delivery` | 2×540s TIMEOUT | **4 passed / 31s** | 4 个浏览器重文件抢 CPU |
+| `test_spa_stored_persistence` | Playwright loop-leak | **同样失败**,且 **pre-412 工作树(`f8ebecf`)同用例同错** | 本机 Playwright sync-API 既有问题 |
+
+**口径**:原始 **328/332**(1411s、110 skip / 14 文件、其中 2 个整文件零贡献);
+修掉 1 个本轮回归 + 2 个单跑干净 ⇒ **等效 331/332**,剩 1 个 pre-412 复现的
+既有红。**不宣称 full 原生 PASSED**。
+
 ### Fixed(2026-12-04,Phase 414):DOM finding 让 HTML 报告整份写不出(自 2026-10-17)
 
 `dom_dynamic_finding` 把裸探针标记存进 `proof`(**字符串**),而 HTML 摘要行
