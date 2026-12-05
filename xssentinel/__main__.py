@@ -237,6 +237,44 @@ def build_parser(mode: str = "scan"):
     ap.add_argument("-V", "--version", action="version",
                     version=f"xssentinel {__version__}",
                     help="show program's version number and exit")
+    _add_tgt_args(ap)
+    _add_http_args(ap)
+    _add_crawl_args(ap)
+    _add_det_args(ap)
+    _add_bs_args(ap)
+    _add_auth_args(ap)
+    _add_cfg_args(ap)
+    _add_out_args(ap)
+    _add_ai_args(ap)
+    _add_passive_args(ap)
+    _add_grep_args(ap)
+
+    # Phase 344 (part B): narrow `--help` to the flags this mode actually
+    # uses.  `help=SUPPRESS` is a display switch -- the flag still parses, so
+    # `xssentinel serve --headless` keeps working even though serve's help no
+    # longer advertises it.  Modes with no entry in _MODE_VISIBLE (i.e. scan)
+    # show everything, which is correct: scanning really does take 157 flags.
+    visible = _MODE_VISIBLE.get(mode)
+    if visible is not None:
+        for _a in ap._actions:
+            if _a.dest in visible or _a.dest == "help":
+                continue
+            _a.help = argparse.SUPPRESS
+    # Fill the flag count AFTER every group exists.  A hard-coded number in
+    # help text rots exactly like the benchmark slice size did (192 -> 194
+    # went unnoticed for weeks), and this one is quoted to the user on every
+    # `--help`.  Counted by `dest`, not by option string: `-u/--url` is one
+    # flag, and quoting the option-string total (169) would overstate the list
+    # the reader is looking at.  Counted after hiding, so the number matches
+    # the list actually printed.
+    n_flags = len({a.dest for a in ap._actions
+                   if a.option_strings and a.help is not argparse.SUPPRESS})
+    ap.epilog = ap.epilog.replace("{flags}", str(n_flags))
+    return ap
+
+
+def _add_tgt_args(ap):
+    """Register the arguments of one argparse group."""
     # Target
     g_tgt = ap.add_argument_group("Target")
     g_tgt.add_argument("-u", "--url", help="Target URL")
@@ -417,6 +455,10 @@ def build_parser(mode: str = "scan"):
                        help="Shared secret for HMAC-signing webhook "
                             "deliveries.  When set, each webhook request "
                             "includes 'X-XSSentinel-Signature: sha256=<hex>'.")
+
+
+def _add_http_args(ap):
+    """Register the arguments of one argparse group."""
     # HTTP
     g_http = ap.add_argument_group("HTTP")
     g_http.add_argument("-H", "--header", action="append", default=[],
@@ -488,6 +530,10 @@ def build_parser(mode: str = "scan"):
                         help="Randomise pacing by +/- R (0-1) so the request "
                              "stream is not metronomic. Needs --rate-limit; "
                              "0 (default) keeps a fixed interval.")
+
+
+def _add_crawl_args(ap):
+    """Register the arguments of one argparse group."""
     # Crawl
     g_crawl = ap.add_argument_group("Crawl")
     g_crawl.add_argument("-c", "--crawl", action="store_true",
@@ -515,6 +561,10 @@ def build_parser(mode: str = "scan"):
                               "engine only: aiohttp gives no way to abort a "
                               "chain mid-loop, so --async keeps scrubbing "
                               "secrets but still follows.")
+
+
+def _add_det_args(ap):
+    """Register the arguments of one argparse group."""
     # Detection
     g_det = ap.add_argument_group("Detection")
     g_det.add_argument("--headless", action="store_true",
@@ -640,6 +690,10 @@ def build_parser(mode: str = "scan"):
                        action="store_false",
                        help="Skip the PoC self-check (no extra request per "
                             "finding).")
+
+
+def _add_bs_args(ap):
+    """Register the arguments of one argparse group."""
     # Blind / Stored
     g_bs = ap.add_argument_group("Blind / Stored XSS")
     g_bs.add_argument("--oob", choices=["self", "interactsh"], default=None,
@@ -769,6 +823,10 @@ def build_parser(mode: str = "scan"):
     g_bs.add_argument("--second-order-viewers", default=None,
                       help="Comma-separated explicit viewer URLs "
                            "(skips crawling)")
+
+
+def _add_auth_args(ap):
+    """Register the arguments of one argparse group."""
     # Auth
     g_auth = ap.add_argument_group("Authentication")
     g_auth.add_argument("--login-url", default=None,
@@ -869,6 +927,10 @@ def build_parser(mode: str = "scan"):
                              "'relogin' re-authenticates and retries once "
                              "(default); 'abort' stops the scan with an "
                              "honest reason -- findings so far are kept.")
+
+
+def _add_cfg_args(ap):
+    """Register the arguments of one argparse group."""
     # Config / Resume / Progress
     g_cfg = ap.add_argument_group("Config & Resume")
     g_cfg.add_argument("--config", default=None,
@@ -884,6 +946,10 @@ def build_parser(mode: str = "scan"):
                        help="Save scan progress to this checkpoint file")
     g_cfg.add_argument("--progress", choices=["bar", "line", "none"],
                        default="bar", help="Progress display mode")
+
+
+def _add_out_args(ap):
+    """Register the arguments of one argparse group."""
     # Output
     g_out = ap.add_argument_group("Output")
     # default=None on purpose: mutually exclusive modes (scan / --passive /
@@ -915,6 +981,10 @@ def build_parser(mode: str = "scan"):
                        choices=["debug", "info", "warning", "error"],
                        help="Logging verbosity (default: warning; "
                             "verbose implies info)")
+
+
+def _add_ai_args(ap):
+    """Register the arguments of one argparse group."""
     # Phase 176: LLM-written narrative report section.  Opt-in on purpose --
     # scanning is deterministic and must not depend on (or leak targets to) a
     # third-party model unless the operator asks for it.
@@ -953,6 +1023,10 @@ def build_parser(mode: str = "scan"):
                            "Costs one minimal request per candidate.")
     g_ai.add_argument("--ai-reset", dest="ai_reset", action="store_true",
                       help="Clear all stored cooldowns for the pool and exit.")
+
+
+def _add_passive_args(ap):
+    """Register the arguments of one argparse group."""
     # Phase 44: passive proxy scanning (learned from xray / w13scan).
     g_passive = ap.add_argument_group("Passive proxy (Phase 44)")
     g_passive.add_argument("--passive", action="store_true",
@@ -976,6 +1050,10 @@ def build_parser(mode: str = "scan"):
                                 "store so intercepted per-host certs are "
                                 "accepted; out-of-scope hosts stay blind "
                                 "tunneled.")
+
+
+def _add_grep_args(ap):
+    """Register the arguments of one argparse group."""
     # Phase 44: fast SQLi error-reflection grep (learned from dalfox/xray).
     g_grep = ap.add_argument_group("Fast checks (Phase 44)")
     g_grep.add_argument("--sqli-check", action="store_true",
@@ -986,28 +1064,6 @@ def build_parser(mode: str = "scan"):
                         help="Report outdated JS libraries (known-CVE "
                              "versions) found in page HTML (XSStrike "
                              "retireJS style)")
-    # Phase 344 (part B): narrow `--help` to the flags this mode actually
-    # uses.  `help=SUPPRESS` is a display switch -- the flag still parses, so
-    # `xssentinel serve --headless` keeps working even though serve's help no
-    # longer advertises it.  Modes with no entry in _MODE_VISIBLE (i.e. scan)
-    # show everything, which is correct: scanning really does take 157 flags.
-    visible = _MODE_VISIBLE.get(mode)
-    if visible is not None:
-        for _a in ap._actions:
-            if _a.dest in visible or _a.dest == "help":
-                continue
-            _a.help = argparse.SUPPRESS
-    # Fill the flag count AFTER every group exists.  A hard-coded number in
-    # help text rots exactly like the benchmark slice size did (192 -> 194
-    # went unnoticed for weeks), and this one is quoted to the user on every
-    # `--help`.  Counted by `dest`, not by option string: `-u/--url` is one
-    # flag, and quoting the option-string total (169) would overstate the list
-    # the reader is looking at.  Counted after hiding, so the number matches
-    # the list actually printed.
-    n_flags = len({a.dest for a in ap._actions
-                   if a.option_strings and a.help is not argparse.SUPPRESS})
-    ap.epilog = ap.epilog.replace("{flags}", str(n_flags))
-    return ap
 
 
 def _ai_model_filter(args) -> list | None:
@@ -1370,40 +1426,17 @@ def _explicit_cli_values(mode: str, argv: list) -> dict:
             if v is not None}
 
 
-def _main_impl(argv=None):
-    if argv is None:
-        argv = sys.argv[1:]
-    mode, argv = _split_subcommand(list(argv))
-    ap = build_parser(mode)
-    args = ap.parse_args(argv)
+_MODE_NOT_HANDLED = object()
 
-    # Phase 359: ``-o -`` makes stdout a MACHINE channel (one report frame
-    # per target).  Phase 360: the stream lives in cli_output.human(), so
-    # cli_runner / cli_commands prints obey the same contract -- measured
-    # stdout pollution on login / ai-report / fuzz / discover / spec import.
-    # Scoped to the call, not a sys.stdout patch: main() resets it in finally.
-    stdout_output = _bind_human_stream(args)
 
-    # Configure logging based on --log-level or --verbose.
-    level = args.log_level
-    if level is None:
-        # Phase 37 (P0-3): verbose now routes through the logger at DEBUG;
-        # core modules' verbose diagnostics are _log.debug() calls.
-        level = "debug" if args.verbose else "warning"
-    configure_logging(level)
+def _dispatch_cli_modes(args):
+    """Run every CLI mode that terminates before target handling.
 
-    # Phase 347: the process temp dir must be writable before anything calls
-    # tempfile.  When it is not, Python silently falls back to the current
-    # working directory and the scan leaves 0-byte tmp* files wherever the
-    # operator happens to be standing (measured: two per run on a
-    # Low-integrity Windows tree).  Reported rather than done silently --
-    # moving a user's temp files is a fact about the run, not an internal
-    # detail.
-    _temp_moved = ensure_writable_temp()
-    if _temp_moved:
-        print(f"[*] System temp dir not writable; using {_temp_moved}",
-              file=sys.stderr)
-
+    Returns the mode's exit code, or ``_MODE_NOT_HANDLED`` when the caller
+    must continue into the normal scan pipeline.  ``--raw-request`` and the
+    default ``-o`` name fall through by mutating ``args`` in place and
+    reaching the sentinel return.
+    """
     # --self-test: run the built-in self-test suite and exit.
     if args.self_test:
         return _run_self_test()
@@ -1500,6 +1533,46 @@ def _main_impl(argv=None):
             args.output = "xssentinel-burp.xml"
         else:
             args.output = "report.html"
+    return _MODE_NOT_HANDLED
+
+def _main_impl(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    mode, argv = _split_subcommand(list(argv))
+    ap = build_parser(mode)
+    args = ap.parse_args(argv)
+
+    # Phase 359: ``-o -`` makes stdout a MACHINE channel (one report frame
+    # per target).  Phase 360: the stream lives in cli_output.human(), so
+    # cli_runner / cli_commands prints obey the same contract -- measured
+    # stdout pollution on login / ai-report / fuzz / discover / spec import.
+    # Scoped to the call, not a sys.stdout patch: main() resets it in finally.
+    stdout_output = _bind_human_stream(args)
+
+    # Configure logging based on --log-level or --verbose.
+    level = args.log_level
+    if level is None:
+        # Phase 37 (P0-3): verbose now routes through the logger at DEBUG;
+        # core modules' verbose diagnostics are _log.debug() calls.
+        level = "debug" if args.verbose else "warning"
+    configure_logging(level)
+
+    # Phase 347: the process temp dir must be writable before anything calls
+    # tempfile.  When it is not, Python silently falls back to the current
+    # working directory and the scan leaves 0-byte tmp* files wherever the
+    # operator happens to be standing (measured: two per run on a
+    # Low-integrity Windows tree).  Reported rather than done silently --
+    # moving a user's temp files is a fact about the run, not an internal
+    # detail.
+    _temp_moved = ensure_writable_temp()
+    if _temp_moved:
+        print(f"[*] System temp dir not writable; using {_temp_moved}",
+              file=sys.stderr)
+
+    _mode_rc = _dispatch_cli_modes(args)
+    if _mode_rc is not _MODE_NOT_HANDLED:
+        return _mode_rc
+
 
     # Load config file and merge with CLI args.  Phase 360: a bad config is
     # an honest usage error (rc=2), never an empty Config that silently
