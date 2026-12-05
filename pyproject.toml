@@ -103,7 +103,7 @@ xssentinel = "xssentinel.__main__:main"
 xssentinel-desktop = "xssentinel.desktop.app:main"
 
 [tool.setuptools]
-packages = ["xssentinel", "xssentinel.core", "xssentinel.core.layers", "xssentinel.core.report", "xssentinel.api", "xssentinel.desktop"]
+packages = ["xssentinel", "xssentinel.core", "xssentinel.core.layers", "xssentinel.core.report", "xssentinel.api", "xssentinel.agent", "xssentinel.desktop"]
 
 [tool.setuptools.dynamic]
 # Where the dynamic version above resolves from.  A plain literal assignment
