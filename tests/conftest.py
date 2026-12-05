@@ -22,8 +22,83 @@ import socket as _socket
 import sys
 import tempfile
 import threading
+import time
 
 import pytest
+
+# ---------------------------------------------------------------------------
+# Phase 387: bound socket.socketpair() -- "hangs forever" is not a verdict
+# ---------------------------------------------------------------------------
+# Measured on this host: ``hasattr(socket, "AF_UNIX")`` is False, so CPython
+# routes *every* socketpair() call through ``socket._fallback_socketpair``,
+# whose ``lsock.accept()`` carries no timeout.  asyncio's ProactorEventLoop
+# builds its self-pipe with socketpair() inside ``__init__``, so any test that
+# calls ``asyncio.run()`` can wedge in pure socket code before pytest-timeout
+# can help: the ``thread`` method cannot interrupt a blocking accept -- it
+# dumps the stack and then hard-exits the whole session.
+#
+# Observed: a single-process ``pytest tests`` wedged at 16% one run and at 25%
+# on a later run -- a different test each time, and never reproducible in
+# isolation.  ``tests/run_all_batched.py`` papers over it with a per-file
+# budget, but each wedge still burns ~540 s and reports the *file* as red when
+# nothing is wrong with it.
+#
+# This replacement keeps the contract and bounds each loopback attempt, so a
+# throttled connect/accept degrades to "retry, then raise OSError in test time"
+# instead of a session that never returns.  A genuinely broken loopback still
+# fails; it just fails loudly instead of hanging.  The Phase 176 probe below
+# keeps its meaning: it now reports whether the *bounded* pair can be built,
+# which is exactly what the suite needs.
+_ORIGINAL_SOCKETPAIR = _socket.socketpair
+_SOCKETPAIR_ATTEMPT_TIMEOUT = 3.0
+_SOCKETPAIR_RETRIES = 4
+
+
+def _bounded_socketpair(family=None, type=_socket.SOCK_STREAM, proto=0):
+    """socket.socketpair() with a bounded loopback fallback."""
+    if hasattr(_socket, "AF_UNIX"):
+        # Native pair available: no unbounded accept, keep the original path.
+        try:
+            if family is None:
+                return _ORIGINAL_SOCKETPAIR()
+            return _ORIGINAL_SOCKETPAIR(family, type, proto)
+        except OSError:
+            pass
+    last_error = None
+    for _attempt in range(_SOCKETPAIR_RETRIES):
+        lsock = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
+        try:
+            lsock.bind(("127.0.0.1", 0))
+            lsock.listen(1)
+            host, port = lsock.getsockname()[:2]
+            client = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
+            client.settimeout(_SOCKETPAIR_ATTEMPT_TIMEOUT)
+            try:
+                client.connect((host, port))
+                lsock.settimeout(_SOCKETPAIR_ATTEMPT_TIMEOUT)
+                server, _addr = lsock.accept()
+            except OSError:
+                client.close()
+                raise
+            return server, client
+        except OSError as exc:
+            last_error = exc
+            time.sleep(0.2)
+        finally:
+            lsock.close()
+    raise last_error or OSError("socketpair: loopback never completed")
+
+
+def _install_bounded_socketpair() -> bool:
+    """Install the bounded pair once; return True when it is in place."""
+    if getattr(_socket.socketpair, "_xss_bounded_socketpair", False):
+        return True
+    _bounded_socketpair._xss_bounded_socketpair = True  # type: ignore[attr-defined]
+    _socket.socketpair = _bounded_socketpair  # type: ignore[assignment]
+    return True
+
+
+_BOUNDED_SOCKETPAIR_INSTALLED = _install_bounded_socketpair()
 
 # ---------------------------------------------------------------------------
 # Phase 176: keep the suite off live model providers
@@ -133,7 +208,15 @@ SOCKETPAIR_OK = True
 
 def _probe_socketpair(timeout: float = 3.0, rounds: int = 2) -> bool:
     """True only if socketpair succeeds `rounds` times in a row — the
-    interference is intermittent, so a single lucky pass is not enough."""
+    interference is intermittent, so a single lucky pass is not enough.
+
+    Probes the ORIGINAL, unbounded socketpair on purpose (Phase 387).  The
+    bounded replacement installed above retries until it succeeds, so probing
+    it would report "healthy" on a host whose loopback is in fact throttled —
+    flipping ``SOCKETPAIR_OK`` to True and re-enabling ~40 loopback-dependent
+    tests that then block on a real connect/accept.  The bounded pair exists
+    to stop the hang, not to redefine whether the environment is degraded.
+    """
     # Override so the gate can be TESTED, not only observed.  The
     # `no_loopback` waiver below cannot be demonstrated on a healthy host,
     # and a waiver nobody can demonstrate is a waiver nobody can trust.
@@ -149,7 +232,7 @@ def _probe_socketpair(timeout: float = 3.0, rounds: int = 2) -> bool:
 
         def _try():
             try:
-                a, b = _socket.socketpair()
+                a, b = _ORIGINAL_SOCKETPAIR()
                 a.close()
                 b.close()
                 result["ok"] = True
