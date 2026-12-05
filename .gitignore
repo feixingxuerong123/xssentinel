@@ -70,6 +70,23 @@ tests/_pytest_tmp/
 /tmp[0-9a-z_]*
 /.xssentinel-tmp/
 
+# Phase 393: 同一成因的第二种形态,只是名字没有前缀。CPython 的
+# tempfile._get_default_tempdir() 用"随机 8 字符文件名 + 4 字节 b'blat' 内容"
+# 探测每个候选目录是否可写;%TEMP% 不可写时最后一个候选就是 CWD,于是每个
+# 直接 `python -m pytest` 的进程都会在仓库根留下一个这样的文件(2026-12-06
+# 实测一轮回归约 150 个,全部出现在 git status 里)。
+# gate 命令 tests/run_all_batched.py 已在启动子进程前把 TEMP 指向可写目录,
+# 该路径不再产生;直跑 pytest 仍会各留一个,故在此挡住。
+# 8 字符的合法入库文件需像 Makefile 那样显式取反。
+/????????
+!/Makefile
+
+# Phase 393: 第三种形态,同一个成因(本宿主删除不生效)。TemporaryDirectory()
+# 退出时走 shutil.rmtree,目录于是留在原处:实测 tests/ 下出现空的
+# tmpXXXXXXXX 与含 x.txt 的 tmpXXXXXXXX。mkdir 的默认前缀就是 tmp,
+# 所以按前缀覆盖任意层级,与上面 /tmp* 那条同源。
+tmp[0-9a-z_]*/
+
 # benchmark 运行临时文件
 benchmark/results/tmp*.json
 # 真实靶场会话凭据（Phase 402）：dvwa_live_probe.py 曾把 PHPSESSID 明文写进

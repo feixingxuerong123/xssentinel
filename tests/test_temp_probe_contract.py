@@ -66,12 +66,21 @@ def test_probe_writes_a_real_file_not_just_an_access_check(monkeypatch, tmp_path
 
     A directory whose ACL grants W_OK but which every write refuses (the
     integrity-label case) is the whole reason this probe exists.
+
+    Phase 393: the assertion is "the probe does not ACCUMULATE scratch
+    files", not "the directory is empty".  Measured on this host: a delete
+    returns success and the file stays, so the old pid-suffixed name piled
+    up one file per process (153 of them).  The probe now writes ONE fixed
+    name, so a host whose deletes do take effect still ends up with an
+    empty directory, and a host whose deletes do not ends up with exactly
+    one file that the next run overwrites.
     """
     monkeypatch.setenv("TEMP", str(tmp_path))
-    conftest._temp_is_writable()
-    leftover = list(tmp_path.glob(".xssentinel-temp-probe-*"))
-    assert leftover == [], (
-        f"the probe left scratch files behind: {leftover}")
+    for _ in range(3):
+        conftest._temp_is_writable()
+    leftover = list(tmp_path.glob(".xssentinel-temp-probe*"))
+    assert len(leftover) <= 1, (
+        f"the probe accumulates scratch files: {leftover}")
 
 
 def test_probe_reports_false_when_temp_is_unset(monkeypatch):

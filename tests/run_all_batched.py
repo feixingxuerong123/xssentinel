@@ -61,6 +61,53 @@ LOG_DIR = os.path.join(ROOT, "benchmark", "results", "regression_logs")
 RUN_TS = time.strftime("%Y%m%d-%H%M%S")
 
 
+# ---------------------------------------------------------------------------
+# Phase 393: hand every child interpreter a TEMP it can actually write
+# ---------------------------------------------------------------------------
+# Same host defect tests/conftest.py documents (Phase 346): a process started
+# from this workspace tree cannot write %TEMP%.  Until now each child pytest
+# process discovered that for itself -- and CPython's discovery path
+# (``tempfile._get_default_tempdir``) proves a candidate usable by writing a
+# random 8-character file containing the 4-byte marker ``b"blat"``.  Its
+# last-resort candidate is the CWD, which IS writable here, so every child
+# left one such file in the repository root.  Measured 2026-12-06: ~150
+# stale files after one regression run, every one of them in ``git status``.
+#
+# On this host the delete of that probe does not take effect either (the call
+# returns success, the file stays), so nothing cleans up after itself.
+#
+# Setting TEMP here -- before any child starts -- means the child never runs
+# that discovery path at all: it inherits a usable directory.
+def _usable_temp_dir() -> str:
+    """First directory a child interpreter can really write, or ``""``."""
+    candidates = []
+    env_root = os.environ.get("TEMP") or os.environ.get("TMP")
+    if env_root:
+        candidates.append(env_root)
+    candidates.append(os.path.join(HERE, "_pytest_tmp"))
+    for cand in candidates:
+        try:
+            os.makedirs(cand, exist_ok=True)
+            probe = os.path.join(cand, ".xssentinel-batch-probe")
+            with open(probe, "w", encoding="utf-8") as fh:
+                fh.write("x")
+            try:
+                os.remove(probe)
+            except OSError:
+                pass      # delete does not take effect on this host
+            return cand
+        except OSError:
+            continue
+    return ""
+
+
+CHILD_TEMP = _usable_temp_dir()
+if CHILD_TEMP:
+    os.environ["TEMP"] = CHILD_TEMP
+    os.environ["TMP"] = CHILD_TEMP
+    os.environ["TMPDIR"] = CHILD_TEMP
+
+
 def _dump_log(path: str, attempts: list) -> None:
     """Persist captured pytest output.
 

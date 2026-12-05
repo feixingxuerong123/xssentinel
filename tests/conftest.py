@@ -121,9 +121,22 @@ _BOUNDED_SOCKETPAIR_INSTALLED = _install_bounded_socketpair()
 #
 # Escape hatch for a deliberate live-integration run:
 #   XSSENTINEL_ALLOW_LIVE_LLM_IN_TESTS=1 pytest ...
+# Phase 393: build this path from the TEMP *env var*, never from
+# ``tempfile.gettempdir()``.  Calling gettempdir() this early forces CPython
+# through ``_get_default_tempdir()``: it walks the candidate directories,
+# finds %TEMP% unusable on this host, and finally proves the CWD usable by
+# writing a random 8-character file with the 4-byte marker ``b"blat"`` into
+# it.  On a host where a delete never takes effect that probe file STAYS --
+# measured: one 8-character 4-byte file per pytest process in the repository
+# root, ~150 of them over one regression run, all of them dirtying
+# ``git status``.  The config path only has to point somewhere that does not
+# exist, so the env var alone is enough.
+_llm_config_root = (
+    os.environ.get("TEMP") or os.environ.get("TMP")
+    or os.path.dirname(os.path.abspath(__file__)))
 if os.environ.get("XSSENTINEL_ALLOW_LIVE_LLM_IN_TESTS") != "1":
     os.environ["XSSENTINEL_LLM_CONFIG"] = os.path.join(
-        tempfile.gettempdir(), "xssentinel-no-live-llm-in-tests.json")
+        _llm_config_root, "xssentinel-no-live-llm-in-tests.json")
 
 
 # ---------------------------------------------------------------------------
@@ -173,7 +186,13 @@ def _temp_is_writable() -> bool:
     root = os.environ.get("TEMP") or os.environ.get("TMP")
     if not root:
         return False
-    target = os.path.join(root, f".xssentinel-temp-probe-{os.getpid()}")
+    # One FIXED probe name, deliberately.  The pid-suffixed name this used to
+    # write turned "a delete that does not take effect" -- measured on this
+    # host: ``os.remove()`` raises nothing and the file stays -- into an
+    # unbounded pile of scratch files (153 of them in tests/_pytest_tmp).
+    # A fixed name bounds the damage to one stale file per directory, which
+    # the next run simply overwrites.
+    target = os.path.join(root, ".xssentinel-temp-probe")
     try:
         with open(target, "w", encoding="utf-8") as fh:
             fh.write("x")
@@ -192,9 +211,13 @@ if not _temp_is_writable():
         os.environ["TEMP"] = _fallback_tmp
         os.environ["TMP"] = _fallback_tmp
         os.environ["TMPDIR"] = _fallback_tmp
-        # tempfile caches its answer on first use; drop the cache so the
-        # probe above (which populated it) does not pin the old path.
-        tempfile.tempdir = None
+        # Point tempfile AT the fallback instead of clearing the cache.
+        # ``None`` makes the NEXT gettempdir() re-run _get_default_tempdir(),
+        # which proves each candidate usable by writing a throw-away random
+        # 8-character file into it -- on this host the delete of that probe
+        # does not take effect, so every recomputation left one more
+        # 4-byte ``blat`` file behind.
+        tempfile.tempdir = _fallback_tmp
         if not _temp_is_writable():
             print("[env] %TEMP% unwritable and the fallback did not take; "
                   "browser tests will fail on mkdtemp", file=sys.stderr)

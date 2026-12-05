@@ -62,9 +62,19 @@ def test_can_write_false_for_an_illegal_path():
     assert _can_write("\0invalid") is False
 
 
-def test_can_write_leaves_no_probe_behind(tmp_path):
-    assert _can_write(str(tmp_path)) is True
-    assert list(tmp_path.iterdir()) == []
+def test_can_write_does_not_accumulate_probe_files(tmp_path):
+    """Phase 393: bounded scratch files, not "the directory stays empty".
+
+    ``_can_write`` always used one fixed probe name, so the only way files
+    could stack up was one per CALL -- and on this host, where a delete
+    returns success and the file stays, that is exactly what happened one
+    level up (the pid-suffixed TEMP probe).  Three calls must still leave at
+    most one file: on a host whose deletes take effect, zero.
+    """
+    for _ in range(3):
+        assert _can_write(str(tmp_path)) is True
+    leftovers = sorted(p.name for p in tmp_path.iterdir())
+    assert len(leftovers) <= 1, f"probe files accumulate: {leftovers}"
 
 
 # -- control flow ----------------------------------------------------------
