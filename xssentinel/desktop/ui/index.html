@@ -366,6 +366,7 @@ var selected = null;       // 选中的 scan id
 var detail = null;         // 选中任务的 to_detail（含 options / coverage_summary）
 var findings = [];         // 选中任务的发现
 var pollTimer = null;
+var evtSource = null;      // 当前选中任务的 SSE（Stage A3）；失败时回退到轮询
 var POLL_FAST = 1200, POLL_IDLE = 4000;
 var sortKey = "sev", sortDir = -1;   // 默认：严重度降序
 var page = 1;                        // 发现表分页（pageSize=0 表示全部）
@@ -517,6 +518,7 @@ function startScan() {
     $("url").value = "";
     selected = id || selected;      // 自动选中新任务，直接看它跑
     refreshScans();
+    connectEvents(selected);
   }).catch(function (e) {
     toast("创建失败:" + e.message, true);
   }).then(function () { $("startBtn").disabled = false; });
@@ -631,6 +633,7 @@ $("scanList").addEventListener("click", function (e) {
   renderScans();
   loadDetail();
   loadFindings();
+  connectEvents(id);
 });
 
 function cancelScan(id) {
@@ -643,7 +646,7 @@ function deleteScan(id) {
   api("/api/v1/scans/" + encodeURIComponent(id), {method: "DELETE"})
     .then(function () {
       toast("已删除");
-      if (selected === id) { selected = null; detail = null; renderDetail(); clearFindings("选择左侧任务查看发现"); }
+      if (selected === id) { selected = null; detail = null; renderDetail(); clearFindings("选择左侧任务查看发现"); connectEvents(null); }
       refreshScans();
     })
     .catch(function (e) { toast("删除失败:" + e.message, true); });
@@ -685,6 +688,7 @@ function renderDetail() {
   chip("crawl " + (o.crawl ? ("d" + (o.crawl_depth == null ? "" : o.crawl_depth)) : "off"), !!o.crawl);
   chip("dom " + (o.dom_engine || "auto"), (o.dom_engine || "auto") !== "off");
   chip("threads " + (o.threads == null ? "?" : o.threads), true);
+  if (d.engagement_id) chip("eng " + d.engagement_id, true);  // Stage A2
   if (o.ai_report) chip("ai 请求", true);
   if (Object.keys(d.params || {}).length) {
     chip("params " + Object.keys(d.params).length, true);
@@ -709,6 +713,35 @@ function loadDetail() {
     renderCoverage(j.coverage_summary);
     $("aiBtn").disabled = false;
   }).catch(function () { /* 轮询期忽略瞬时错误 */ });
+}
+
+/* ---------- SSE（Stage A3） ----------
+   选中任务时订阅 /api/v1/scans/{id}/events：状态事件到达即刷新，不再等下一轮
+   轮询。EventSource 不能带 X-API-Key，所以有密钥的部署会 401；onerror 里直接
+   关闭，轮询继续工作。终态事件后必须主动 close()，否则浏览器会把"服务端正常
+   结束"当成断线并无限重连。 */
+function connectEvents(id) {
+  if (evtSource) { evtSource.close(); evtSource = null; }
+  if (!id || !window.EventSource) return;
+  var es = new EventSource(BASE + "/api/v1/scans/" + encodeURIComponent(id) + "/events");
+  evtSource = es;
+  function refreshNow() {
+    refreshScans();
+    if (selected === id) { loadDetail(); loadFindings(); }
+  }
+  es.addEventListener("scan.created", refreshNow);
+  es.addEventListener("scan.running", refreshNow);
+  ["scan.completed", "scan.failed", "scan.cancelled"].forEach(function (name) {
+    es.addEventListener(name, function () {
+      refreshNow();
+      es.close();
+      if (evtSource === es) evtSource = null;
+    });
+  });
+  es.onerror = function () {
+    es.close();
+    if (evtSource === es) evtSource = null;
+  };
 }
 
 /* ---------- 发现 ---------- */
