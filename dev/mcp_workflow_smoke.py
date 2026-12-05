@@ -147,13 +147,13 @@ def main() -> int:
               d["scope"]["mode"] == "tofu" and d["scope"]["pinned"] == [],
               json.dumps(d["scope"]))
 
-        # 2. tool catalogues: modern 9 with titles, legacy byte-7
+        # 2. tool catalogues: modern 11 with titles, legacy byte-7
         tl = cli.call({"jsonrpc": "2.0", "method": "tools/list",
                        "params": MODERN})["result"]["tools"]
         legacy = cli.call({"jsonrpc": "2.0", "method": "tools/list"})[
             "result"]["tools"]
-        check("modern tools/list has 9 annotated tools",
-              len(tl) == 9 and all("title" in t for t in tl),
+        check("modern tools/list has 11 annotated tools",
+              len(tl) == 11 and all("title" in t for t in tl),
               f"len={len(tl)}")
         check("legacy catalogue stays at 7",
               len(legacy) == 7, f"len={len(legacy)}")

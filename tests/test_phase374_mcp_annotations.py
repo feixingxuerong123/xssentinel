@@ -48,6 +48,14 @@ _STATUS_HINTS = {
     "openWorldHint": False,
     "idempotentHint": True,
 }
+# Phase T5: agent_status has no cancel switch at all, so unlike scan_status
+# it is honestly read-only.
+_READ_HINTS = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": True,
+}
 
 
 def _tools(frame):
@@ -66,15 +74,18 @@ def test_modern_tools_list_declares_every_hint():
     assert res["resultType"] == "complete"      # Phase 358 still intact
     assert res["ttlMs"] > 0
     tools = res["tools"]
-    # Phase 377: modern frames carry two extra async tools.  The contract is
-    # UNCHANGED in strength -- every advertised tool, legacy or async, must
-    # have a declared title, the full hint set and both schemas.
-    expected_titles = {**m._TOOL_TITLES, **m._ASYNC_TOOL_TITLES}
+    # Phase 377 adds two async tools, Phase T5 two bounded-agent tools.  The
+    # contract is UNCHANGED in strength -- every advertised tool must have a
+    # declared title, the full hint set and both schemas.
+    expected_titles = {**m._TOOL_TITLES, **m._ASYNC_TOOL_TITLES,
+                       **m._AGENT_TOOL_TITLES}
     assert len(tools) == (len(m.TOOL_DEFINITIONS)
-                          + len(m._ASYNC_TOOL_DEFINITIONS)) == 9
+                          + len(m._ASYNC_TOOL_DEFINITIONS)
+                          + len(m._AGENT_TOOL_DEFINITIONS)) == 11
     for tool in tools:
         assert tool["title"] == expected_titles[tool["name"]]
         expected = _STATUS_HINTS if tool["name"] == "xssentinel_scan_status" \
+            else _READ_HINTS if tool["name"] == "xssentinel_agent_status" \
             else EXPECTED_HINTS
         assert tool["annotations"] == expected, tool["name"]
         assert set(tool["annotations"]) == set(EXPECTED_HINTS)

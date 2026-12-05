@@ -149,13 +149,15 @@ def test_legacy_tools_list_is_byte_identical_to_the_seven_tool_catalogue():
     assert _tools(modern=False) == m.TOOL_DEFINITIONS
 
 
-def test_modern_tools_list_appends_exactly_two_async_tools():
+def test_modern_tools_list_appends_exactly_four_modern_only_tools():
     legacy = _tools(modern=False)
     modern = _tools(modern=True)
-    assert len(modern) == len(legacy) + 2 == 9
+    # Phase 377 added the async pair; Phase T5 appended the agent pair.
+    assert len(modern) == len(legacy) + 4 == 11
     assert [t["name"] for t in modern[:len(legacy)]] == [
         t["name"] for t in legacy]
-    assert {t["name"] for t in modern[len(legacy):]} == ASYNC_NAMES
+    assert {t["name"] for t in modern[len(legacy):]} == (
+        ASYNC_NAMES | {"xssentinel_agent_run", "xssentinel_agent_status"})
     for tool in modern[len(legacy):]:
         assert tool["title"] and tool["annotations"]
         assert tool["inputSchema"] and tool["outputSchema"]

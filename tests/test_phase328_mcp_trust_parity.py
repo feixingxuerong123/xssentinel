@@ -195,11 +195,12 @@ def test_each_tool_names_its_own_target_derived_fields(
 
 
 def test_every_tool_has_an_untrusted_field_contract():
-    # Phase 377: the two modern-only async tools are dispatched too, so they
-    # must also name their target-derived fields.  Union of BOTH tables,
-    # never a hand-written allowlist.
+    # Phase 377 / T5: every dispatched tool -- including the modern-only
+    # async and agent pairs -- must name its target-derived fields. Union of
+    # ALL dispatch tables, never a hand-written allowlist.
     catalogued = (set(mcp_server._TOOL_TABLE)
-                  | set(mcp_server._ASYNC_TOOL_TABLE))
+                  | set(mcp_server._ASYNC_TOOL_TABLE)
+                  | set(mcp_server._AGENT_TOOL_TABLE))
     assert set(mcp_server._UNTRUSTED_FIELDS) == catalogued
 
 

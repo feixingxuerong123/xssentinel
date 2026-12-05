@@ -163,6 +163,32 @@ A `state: "failed"` (including a cancelled or disconnected job) is NOT a clean s
 live in the server process's memory and are bounded, so an old `scan_id` can
 expire — submit again when you get an `unknown_scan_id` error.
 
+## Bounded campaigns: agent_run / agent_status (modern clients only)
+
+`xssentinel_agent_run` runs ONE planner–executor campaign through the SAME
+deterministic scanner. It is synchronous — keep `max_seconds` under your
+host's `tools/call` timeout; for long scans use the async pair above.
+
+1. Default `mode: "assistant"` is deliberate. The first active action is
+   paused BEFORE any request: the result is `status: "awaiting_approval"`,
+   `requests: 0`, plus an `approval_id`. Do NOT present this as a finished
+   scan.
+2. A human approves with `POST /api/v1/approvals/{id}/approve` on the REST
+   service. For the MCP server to see that decision, both must use the same
+   sqlite file: start MCP with `XSSENTINEL_AGENT_DB=<path>` and REST with
+   `--db <path>`. Without that, MCP state — including approvals — is
+   in-process only and `agent_status` will honestly report `found: false`
+   after a restart.
+3. Resume with `{engagement_id, approval_id, resume: true}`. Every active
+   action needs its own approval; the loop never approves itself. `mode:
+   "auto"` is opt-in and still obeys the engagement's scope/RoE.
+4. `xssentinel_agent_status` reads the local checkpoint, findings and recent
+   audit events. It sends NO requests and needs no approval. An unknown id
+   is reported as `found: false`, not as an empty completed campaign.
+
+`agent_run` results carry no replay cache: an identical second call is a new
+campaign, not a cached verdict.
+
 ## Reading verdicts honestly
 
 - `evidence_class` tells you what backs a finding: browser-executed >

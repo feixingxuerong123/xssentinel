@@ -97,6 +97,7 @@ import sys
 import threading
 import time
 from collections import OrderedDict
+from types import SimpleNamespace
 from urllib.parse import urlparse
 
 from ..core.egress import origin as _url_origin
@@ -105,6 +106,9 @@ from ..core.scoping import _matches as _host_matches_pattern
 from ..core.target_url import split_target_url
 from .mcp_schemas import (
     TOOL_DEFINITIONS as TOOL_DEFINITIONS,
+    _AGENT_TOOL_ANNOTATION_OVERRIDES as _AGENT_TOOL_ANNOTATION_OVERRIDES,
+    _AGENT_TOOL_DEFINITIONS as _AGENT_TOOL_DEFINITIONS,
+    _AGENT_TOOL_TITLES as _AGENT_TOOL_TITLES,
     _ASYNC_TOOL_DEFINITIONS as _ASYNC_TOOL_DEFINITIONS,
     _ASYNC_TOOL_OUTPUT_SCHEMAS as _ASYNC_TOOL_OUTPUT_SCHEMAS,
     _ASYNC_TOOL_TITLES as _ASYNC_TOOL_TITLES,
@@ -115,6 +119,8 @@ from .mcp_schemas import (
     _MAX_FIELD as _MAX_FIELD,
     _MAX_FINDINGS as _MAX_FINDINGS,
     _OUTPUT_SAFETY as _OUTPUT_SAFETY,
+    _TOOL_AGENT_RUN_SCHEMA as _TOOL_AGENT_RUN_SCHEMA,
+    _TOOL_AGENT_STATUS_SCHEMA as _TOOL_AGENT_STATUS_SCHEMA,
     _TOOL_ANNOTATIONS as _TOOL_ANNOTATIONS,
     _TOOL_ANNOTATION_OVERRIDES as _TOOL_ANNOTATION_OVERRIDES,
     _TOOL_CSP_ANALYZE_OUTPUT as _TOOL_CSP_ANALYZE_OUTPUT,
@@ -393,15 +399,19 @@ def _modernize_tools(tools: list) -> list:
     """Copy the catalogue with titles + annotations (modern frames only).
 
     Phase 377: the modern catalogue ALSO carries the two async tools that
-    legacy clients must never see.  Appending here (rather than in
+    legacy clients must never see.  Phase T5 adds two bounded-agent tools on
+    the same side of the boundary.  Appending here (rather than in
     TOOL_DEFINITIONS) is exactly what keeps the legacy frame byte-identical.
     """
-    titles = {**_TOOL_TITLES, **_ASYNC_TOOL_TITLES}
+    titles = {**_TOOL_TITLES, **_ASYNC_TOOL_TITLES, **_AGENT_TOOL_TITLES}
     return [dict(tool, title=titles[tool["name"]],
                  annotations={**_TOOL_ANNOTATIONS,
                               **_TOOL_ANNOTATION_OVERRIDES.get(
+                                  tool["name"], {}),
+                              **_AGENT_TOOL_ANNOTATION_OVERRIDES.get(
                                   tool["name"], {})})
-            for tool in list(tools) + _ASYNC_TOOL_DEFINITIONS]
+            for tool in (list(tools) + _ASYNC_TOOL_DEFINITIONS
+                         + _AGENT_TOOL_DEFINITIONS)]
 
 
 # ---------------------------------------------------------------------------
@@ -1466,6 +1476,166 @@ def run_scan_status_tool(args: dict, cancel_event=None, emit=None) -> dict:
                                             indent=2)}]}
 
 
+# ---------------------------------------------------------------------------
+# Phase T5: bounded-agent tools.
+#
+# The loop itself lives in ``xssentinel.agent`` and was already exercised by
+# the CLI.  These two tools expose that SAME loop over MCP: agent_run sends
+# traffic (and therefore inherits the scope gate, the client budget and the
+# assistant-mode approval pause in ``_tool_call``), agent_status reads local
+# memory only.  State is in-process, like the async job manager -- honest in
+# the tool description, not a hidden persistence promise.
+# ---------------------------------------------------------------------------
+_agent_state_lock = threading.Lock()
+_agent_state = None
+
+
+def _get_agent_state():
+    global _agent_state
+    if _agent_state is None:
+        with _agent_state_lock:
+            if _agent_state is None:
+                from ..agent.memory import AgentMemory
+                from .approvals import ApprovalStore
+                from .engagements import EngagementStore
+                from .events import EventBus
+                # An operator can point this at the SAME sqlite file the REST
+                # service uses (--db), so a human can approve a paused run
+                # through POST /api/v1/approvals/{id}/approve. Without it the
+                # state is honestly in-process only.
+                db_path = os.environ.get("XSSENTINEL_AGENT_DB") or None
+                _agent_state = SimpleNamespace(
+                    engagements=EngagementStore(db_path),
+                    approvals=ApprovalStore(db_path),
+                    memory=AgentMemory(db_path),
+                    events=EventBus(),
+                )
+    return _agent_state
+
+
+def run_agent_run_tool(args: dict, cancel_event=None, emit=None) -> dict:
+    """``xssentinel_agent_run``: one bounded campaign, approval-safe."""
+    from ..agent.contracts import Budget
+    from ..agent.executor import Executor
+    from ..agent.planner import RulePlanner
+    from ..agent.reflector import Reflector
+    from ..agent.runner import LocalToolRunner, build_local_handlers
+    from .engagements import action_allowed, target_allowed
+
+    state = _get_agent_state()
+    url = str(args.get("url") or "").strip()
+    engagement_id = str(args.get("engagement_id") or "").strip()
+    resume = bool(args.get("resume", False))
+    if not url and not engagement_id and not resume:
+        return _async_error("url or engagement_id is required "
+                            "(or use resume with an engagement_id)")
+    try:
+        if engagement_id:
+            engagement = state.engagements.get(engagement_id)
+            if engagement is None:
+                return _async_error(f"unknown engagement: {engagement_id}")
+            if url:
+                allowed, reason = target_allowed(url, engagement.scope)
+                if not allowed:
+                    return _async_error(
+                        "engagement outside scope: " + reason)
+            else:
+                url = str(engagement.targets[0]) if engagement.targets else ""
+                if not url:
+                    return _async_error(
+                        "engagement has no target URL to resume")
+        else:
+            if not url:
+                return _async_error("resume requires an engagement_id")
+            mode = str(args.get("mode") or "assistant")
+            if mode not in ("assistant", "auto"):
+                return _async_error("argument 'mode' must be one of "
+                                    "assistant, auto")
+            engagement = state.engagements.create(
+                name="mcp-agent", targets=[url],
+                scope=args.get("scope"), roe=args.get("roe"), mode=mode)
+            engagement_id = engagement.engagement_id
+
+        allowed, reason = action_allowed(engagement.roe, "scan")
+        if not allowed:
+            return _async_error("engagement roe forbids " + reason)
+
+        budget = Budget(
+            max_steps=int(args.get("max_steps") or 40),
+            max_requests=int(args.get("max_requests") or 120),
+            max_seconds=float(args.get("max_seconds") or 600),
+        )
+        options = {
+            "timeout": int(args.get("timeout") or 15),
+            "headless": bool(args.get("headless", False)),
+            "crawl": bool(args.get("crawl", False)),
+            "rate_limit": float(args.get("rate_limit") or 0),
+            "scope": engagement.scope,
+        }
+        context = {
+            "engagement_id": engagement_id,
+            "url": url,
+            "objective": str(args.get("objective") or "find and verify XSS"),
+            "approval_id": str(args.get("approval_id") or ""),
+        }
+        plan = None
+        if not resume:
+            plan = RulePlanner().plan(context["objective"], context,
+                                      state.memory)
+        runner = LocalToolRunner(build_local_handlers(options))
+        executor = Executor(
+            state.memory, runner, reflector=Reflector(), events=state.events,
+            approvals=state.approvals, engagement=engagement)
+        result = executor.run(plan, budget=budget, cancel_event=cancel_event,
+                              context=context, resume=resume)
+    except ValueError as exc:
+        return _async_error("invalid agent arguments: " + str(exc))
+
+    payload = result.to_dict()
+    pending = state.approvals.list(state="pending",
+                                   engagement_id=engagement_id, limit=1)
+    payload["approval_id"] = (pending[0].approval_id if pending else None)
+    payload["mode"] = engagement.mode
+    payload["terminal"] = result.status not in ("running", "awaiting_approval")
+    return {"content": [{"type": "text",
+                         "text": json.dumps(payload, ensure_ascii=False,
+                                            indent=2)}]}
+
+
+def run_agent_status_tool(args: dict, cancel_event=None, emit=None) -> dict:
+    """``xssentinel_agent_status``: local reads, zero target requests."""
+    state = _get_agent_state()
+    engagement_id = str(args.get("engagement_id") or "").strip()
+    if not engagement_id:
+        return _async_error("engagement_id is required")
+    engagement = state.engagements.get(engagement_id)
+    checkpoint = state.memory.load_checkpoint(engagement_id)
+    limit = int(args.get("event_limit", 20) or 0)
+    status = str(checkpoint.get("status") or "pending") if checkpoint \
+        else "unknown"
+    plan = (checkpoint or {}).get("plan") or {}
+    payload = {
+        "engagement_id": engagement_id,
+        "found": engagement is not None,
+        "status": status,
+        "cursor": checkpoint.get("cursor") if checkpoint else None,
+        "plan_goal": str(plan.get("goal") or ""),
+        "plan_steps": len(plan.get("steps") or []),
+        "mode": engagement.mode if engagement else None,
+        "terminal": status in ("completed", "cancelled", "budget_exhausted"),
+        "findings": (state.memory.findings(engagement_id)
+                     if args.get("include_findings", True) else []),
+        "observation_count": len(state.memory.observations(engagement_id)),
+        "events": state.memory.events(engagement_id)[-limit:] if limit else [],
+        "pending_approvals": [
+            ap.to_dict() for ap in state.approvals.list(
+                state="pending", engagement_id=engagement_id)],
+    }
+    return {"content": [{"type": "text",
+                         "text": json.dumps(payload, ensure_ascii=False,
+                                            indent=2)}]}
+
+
 #: name -> (inputSchema, runner) -- the dispatch table behind ``_tool_call``.
 #: Kept in one place so the catalogue (``TOOL_DEFINITIONS``, what agents
 #: see) and the dispatch (what the server runs) cannot drift apart; the
@@ -1487,6 +1657,14 @@ _ASYNC_TOOL_TABLE = {
     "xssentinel_scan_async": (_TOOL_SCAN_ASYNC_SCHEMA, run_scan_async_tool),
     "xssentinel_scan_status": (_TOOL_SCAN_STATUS_SCHEMA,
                                run_scan_status_tool),
+}
+
+#: Phase T5: same modern-only gating as the async pair.  A legacy frame naming
+#: one of these still gets the ordinary "unknown tool" answer.
+_AGENT_TOOL_TABLE = {
+    "xssentinel_agent_run": (_TOOL_AGENT_RUN_SCHEMA, run_agent_run_tool),
+    "xssentinel_agent_status": (_TOOL_AGENT_STATUS_SCHEMA,
+                                run_agent_status_tool),
 }
 
 
@@ -1673,6 +1851,14 @@ def _discover_result() -> dict:
             "xssentinel_scan_async (returns immediately with scan_id), then "
             "poll xssentinel_scan_status until state is terminal. A failed "
             "or cancelled job is NOT a clean scan."),
+        # Phase T5: the bounded loop is discoverable without reading source.
+        "agentTools": [t["name"] for t in _AGENT_TOOL_DEFINITIONS],
+        "agentWorkflow": (
+            "xssentinel_agent_run starts ONE bounded campaign. In assistant "
+            "mode it pauses before the first active action and returns "
+            "approval_id with zero requests; resume with engagement_id + "
+            "approval_id + resume. xssentinel_agent_status reads local state "
+            "without contacting the target. mode=auto is opt-in."),
         # Phase 378: say out loud what a retry costs.  An agent that times
         # out must know it can resend the SAME call without doubling the
         # attack traffic, and how to opt out when it really wants a re-scan.
@@ -1815,15 +2001,25 @@ def _classify_tool_error(text: str) -> dict:
         field = "scan_id"
         hint = ("submit a new scan with xssentinel_scan_async; jobs are "
                 "in-memory and old ones may have been evicted")
-    elif text.startswith("target outside authorized scope:"):
-        # Phase 383: the operator's boundary, not a tool bug.  Classified
+    elif text.startswith(("target outside authorized scope:",
+                          "engagement outside scope:")):
+        # Phase 383 / T5: the operator's boundary, not a tool bug.  Classified
         # BEFORE the substring arms: the refused URL is agent-supplied
         # bytes and could carry " is required" or "timeout" inside it.
         code = "scope_denied"
         field = "url"
-        hint = ("scan a target inside the authorized scope; only the "
+        hint = ("use a target inside the authorized scope; only the "
                 "operator can extend it (--allow-host / "
-                "XSSENTINEL_MCP_ALLOW_HOSTS at server start)")
+                "XSSENTINEL_MCP_ALLOW_HOSTS at server start, or the "
+                "engagement's scope)")
+    elif text.startswith("unknown engagement:"):
+        code = "unknown_engagement"
+        field = "engagement_id"
+        hint = "create an engagement via REST, or omit engagement_id to start one"
+    elif text.startswith("engagement roe forbids"):
+        code = "roe_denied"
+        field = "engagement_id"
+        hint = "the engagement's RoE forbids this action; ask the operator"
     elif text.startswith("not an absolute http(s) URL:"):
         code = "invalid_url"
         field = "url"
@@ -2145,7 +2341,7 @@ def _tool_call(params, cancel_event=None, emit=None, modern: bool = False):
     # that somehow names one still gets the same "unknown tool" answer it
     # always would have -- no capability appears behind its back.
     if entry is None and modern:
-        entry = _ASYNC_TOOL_TABLE.get(name)
+        entry = _ASYNC_TOOL_TABLE.get(name) or _AGENT_TOOL_TABLE.get(name)
     if entry is None:
         return {"content": [{"type": "text",
                              "text": f"unknown tool: {name}"}],

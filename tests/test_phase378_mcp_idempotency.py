@@ -265,7 +265,8 @@ def test_cache_fields_are_declared_exactly_where_they_occur():
     schemas = {**m._TOOL_OUTPUT_SCHEMAS,
                **m._ASYNC_TOOL_OUTPUT_SCHEMAS}
     assert m._CACHE_EXCLUDED <= (set(m._TOOL_TABLE)
-                                 | set(m._ASYNC_TOOL_TABLE))
+                                 | set(m._ASYNC_TOOL_TABLE)
+                                 | set(m._AGENT_TOOL_TABLE))
     for name, schema in schemas.items():
         props = schema["properties"]
         if name in m._CACHE_EXCLUDED:

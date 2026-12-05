@@ -110,11 +110,12 @@ def test_modern_tools_list_is_cacheable_and_identifies_the_server():
     assert res["_meta"]["io.modelcontextprotocol/serverInfo"]["name"] \
         == "xssentinel"
     # Phase 358's legacy catalogue is unchanged; Phase 377 appends the two
-    # async tools ONLY here, in a fixed order.  A legacy frame still gets
-    # exactly the seven (test_legacy_tools_list_shape + the Phase 377 guard).
+    # async tools and Phase T5 the two bounded-agent tools ONLY here, in a
+    # fixed order.  A legacy frame still gets exactly the seven.
     assert [t["name"] for t in res["tools"]] == [
         t["name"] for t in (m.TOOL_DEFINITIONS
-                            + m._ASYNC_TOOL_DEFINITIONS)]
+                            + m._ASYNC_TOOL_DEFINITIONS
+                            + m._AGENT_TOOL_DEFINITIONS)]
 
 
 def test_unsupported_declared_version_offers_a_retry_list():
