@@ -26,6 +26,22 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 from urllib.parse import urlparse, parse_qs
 
+from .approval_handlers import (
+    approve_approval as _handle_approve_approval,
+    deny_approval as _handle_deny_approval,
+    get_approval as _handle_get_approval,
+    list_approvals as _handle_list_approvals,
+)
+from .engagement_handlers import (
+    create_engagement as _handle_create_engagement,
+    delete_engagement as _handle_delete_engagement,
+    get_engagement as _handle_get_engagement,
+    list_engagements as _handle_list_engagements,
+)
+from .approvals import POLICY, ApprovalStore, digest_args
+from .engagements import EngagementStore, action_allowed, target_allowed
+from .tool_handlers import list_tools as _handle_list_tools
+from .events import EventBus, StreamResponse, scan_events_handler as _handle_scan_events
 from .jobs import Job, JobManager, JobNotFoundError, JobState
 from .validation import DEFAULT_MAX_BODY_BYTES, cors_origin_for, parse_cors_origins, validate_findings
 from ..core.logger import get_logger
@@ -37,36 +53,50 @@ _log = get_logger("api")
 # Version / info
 # ---------------------------------------------------------------------------
 def _version_info() -> dict:
-    """Return scanner version + detection-layer list for /api/v1/info."""
+    """Return scanner version + the derived capability document.
+
+    Stage A1: the layer list is no longer hand-written here. It used to be a
+    26-entry copy while ``core.coverage.LAYERS`` had 56, so the console
+    printed a count the scanner did not honour. ``core.capabilities`` derives
+    both the flat id list (old clients) and the rich records (new clients)
+    from the one registry.
+    """
     try:
         from xssentinel import __version__ as ver
     except Exception:
         ver = "0.0.0"
-    # Detection layers (kept in sync with advanced_layers.run_page_layers).
-    layers = [
-        "L1_reflected", "L2_waf", "L3_dom", "L4_blind", "L5_advanced",
-        "L6_csp_jsonp", "L7_sri_bypass", "L8_cookie_tossing",
-        "L9_postmessage", "L10_prototype", "L11_service_worker",
-        "L12_web_worker", "L13_open_redirect", "L14_header_xss",
-        "L15_path_xss", "L16_error_page", "L17_markdown",
-        "L18_graphql", "L19_websocket", "L20_trusted_types",
-        "L21_csp_nonce", "L22_template_ssti", "L23_framework",
-        "L24_second_order", "L25_time_based", "L26_fuzzer",
-    ]
+    from ..core.capabilities import capabilities
+    caps = capabilities()
     return {
         "name": "XSSentinel",
         "version": ver,
         "description": "Comprehensive XSS detection framework",
-        "detection_layers": layers,
+        # Flat ids: the shape /api/v1/info clients have read since Phase 27.
+        "detection_layers": caps["detection_layers"],
+        # Rich records: id + human name + phase, for consoles and agents.
+        "detection_layer_details": caps["detection_layer_details"],
+        "layer_count": caps["layer_count"],
+        "features": caps["features"],
         "api_version": "v1",
         "endpoints": [
             "GET    /api/v1/health",
             "GET    /api/v1/info",
+            "GET    /api/v1/capabilities",
+            "GET    /api/v1/tools",
+            "POST   /api/v1/engagements",
+            "GET    /api/v1/engagements",
+            "GET    /api/v1/engagements/{id}",
+            "DELETE /api/v1/engagements/{id}",
+            "GET    /api/v1/approvals",
+            "GET    /api/v1/approvals/{id}",
+            "POST   /api/v1/approvals/{id}/approve",
+            "POST   /api/v1/approvals/{id}/deny",
             "GET    /api/v1/metrics",
             "POST   /api/v1/scans",
             "GET    /api/v1/scans",
             "GET    /api/v1/scans/{id}",
             "GET    /api/v1/scans/{id}/findings",
+            "GET    /api/v1/scans/{id}/events  (SSE; Last-Event-ID supported)",
             "GET    /api/v1/scans/{id}/report?format=html|json|sarif|csv|junit|markdown",
             "DELETE /api/v1/scans/{id}",
             "POST   /api/v1/verify-fix",
@@ -500,6 +530,19 @@ def _handle_info(ctx, m, body, query) -> Response:
     return Response.json(200, _version_info())
 
 
+def _handle_capabilities(ctx, m, body, query) -> Response:
+    """Stage A1: a small, machine-first capability document.
+
+    ``/info`` carries deployment prose (endpoints, description); this is the
+    part an agent actually needs: which layers exist and which optional
+    dependencies this installation has. Same source, smaller surface.
+    """
+    if not ctx.api_key_valid:
+        return Response.error(401, "unauthorized", "missing or invalid API key")
+    from ..core.capabilities import capabilities
+    return Response.json(200, capabilities())
+
+
 def _handle_metrics(ctx, m, body, query) -> Response:
     """Phase 28-3: Prometheus text exposition endpoint.
 
@@ -556,6 +599,62 @@ def _handle_create_scan(ctx, m, body, query) -> Response:
     if not url:
         return Response.error(400, "invalid_request",
                               "'url' field is required")
+
+    # Stage A2: an engagement is a hard boundary, not a prompt hint. The
+    # scope/RoE check runs BEFORE the job is created, so a denied target
+    # results in zero attack traffic rather than a hidden finding.
+    engagement_id = str(body.get("engagement_id") or "")
+    engagement = None
+    if engagement_id:
+        store = getattr(ctx.server, "engagements", None)
+        if store is None:
+            return Response.error(503, "engagement_store_unavailable",
+                                  "this server has no engagement store")
+        engagement = store.get(engagement_id)
+        if engagement is None:
+            return Response.error(404, "engagement_not_found",
+                                  f"engagement '{engagement_id}' not found")
+        allowed, reason = target_allowed(url, engagement.scope)
+        if not allowed:
+            return Response.error(403, "scope_denied",
+                                  f"engagement {engagement_id}: {reason}")
+        allowed, reason = action_allowed(engagement.roe, "scan")
+        if not allowed:
+            return Response.error(403, "roe_denied", reason)
+
+        # Stage A4: in assistant mode an active scan needs a human decision
+        # BEFORE the job exists. The approval digest binds the decision to
+        # this target+method, so an approved URL cannot be swapped later.
+        method = (body.get("method") or "GET").upper()
+        args_digest = digest_args({"url": url, "method": method})
+        decision = POLICY.decide("xssentinel_scan", engagement)
+        if decision == "deny":
+            return Response.error(403, "roe_denied",
+                                  "tool is forbidden by RoE")
+        if decision == "ask":
+            approval_id = str(body.get("approval_id") or "")
+            if not approval_id:
+                ap = ctx.server.approvals.create(
+                    engagement_id, "xssentinel_scan", "active",
+                    "assistant mode requires approval before an active scan",
+                    {"url": url, "method": method})
+                ctx.server.events.publish(
+                    engagement_id, "approval.requested", ap.to_dict())
+                return Response.json(428, {
+                    "error": "approval_required",
+                    "approval_id": ap.approval_id,
+                    "tool": "xssentinel_scan",
+                    "reason": ap.reason,
+                })
+            ap = ctx.server.approvals.get(approval_id)
+            if (ap is None or ap.state != "approved"
+                    or ap.engagement_id != engagement_id
+                    or ap.args_digest != args_digest):
+                return Response.error(
+                    403, "approval_not_granted",
+                    "approval_id must be approved, belong to this engagement, "
+                    "and match this target+method")
+
     method = (body.get("method") or "GET").upper()
     if method not in ("GET", "POST"):
         return Response.error(400, "invalid_request",
@@ -609,7 +708,9 @@ def _handle_create_scan(ctx, m, body, query) -> Response:
 
     mgr = ctx.server.job_manager
     job = mgr.create(url, method=method, params=params, data=data,
-                     options=options)
+                     options=options, engagement_id=engagement_id)
+    if engagement is not None:
+        ctx.server.engagements.add_scan(engagement_id, job.scan_id)
 
     # Inject the publish/fail closures so the worker can transition the
     # job state through the manager (which holds the lock).
@@ -643,6 +744,8 @@ def _handle_create_scan(ctx, m, body, query) -> Response:
 
     return Response.json(202, {
         "scan_id": job.scan_id,
+        # Stub jobs in existing contract tests predate Stage A2.
+        "engagement_id": getattr(job, "engagement_id", ""),
         "state": job.state,
         "target_url": job.target_url,
         "created_at": job.created_at,
@@ -1049,11 +1152,28 @@ def _handle_mcp_unsupported(ctx, m, body, query) -> Response:
 _ROUTES: list[tuple[str, re.Pattern, Callable]] = [
     ("GET",    re.compile(r"^/api/v1/health/?$"),                 _handle_health),
     ("GET",    re.compile(r"^/api/v1/info/?$"),                   _handle_info),
+    ("GET",    re.compile(r"^/api/v1/capabilities/?$"),           _handle_capabilities),
+    ("GET",    re.compile(r"^/api/v1/tools/?$"),                  _handle_list_tools),
+    ("GET",    re.compile(r"^/api/v1/engagements/?$"),            _handle_list_engagements),
+    ("POST",   re.compile(r"^/api/v1/engagements/?$"),            _handle_create_engagement),
+    ("GET",    re.compile(r"^/api/v1/engagements/(?P<id>[^/]+)/?$"),
+              _handle_get_engagement),
+    ("DELETE", re.compile(r"^/api/v1/engagements/(?P<id>[^/]+)/?$"),
+              _handle_delete_engagement),
+    ("GET",    re.compile(r"^/api/v1/approvals/?$"),              _handle_list_approvals),
+    ("GET",    re.compile(r"^/api/v1/approvals/(?P<id>[^/]+)/?$"),
+              _handle_get_approval),
+    ("POST",   re.compile(r"^/api/v1/approvals/(?P<id>[^/]+)/approve/?$"),
+              _handle_approve_approval),
+    ("POST",   re.compile(r"^/api/v1/approvals/(?P<id>[^/]+)/deny/?$"),
+              _handle_deny_approval),
     ("GET",    re.compile(r"^/api/v1/metrics/?$"),                _handle_metrics),
     ("POST",   re.compile(r"^/api/v1/scans/?$"),                  _handle_create_scan),
     ("GET",    re.compile(r"^/api/v1/scans/?$"),                  _handle_list_scans),
     ("GET",    re.compile(r"^/api/v1/scans/(?P<id>[^/]+)/findings/?$"),
               _handle_get_findings),
+    ("GET",    re.compile(r"^/api/v1/scans/(?P<id>[^/]+)/events/?$"),
+              _handle_scan_events),
     ("GET",    re.compile(r"^/api/v1/scans/(?P<id>[^/]+)/report/?$"),
               _handle_get_report),
     ("DELETE", re.compile(r"^/api/v1/scans/(?P<id>[^/]+)/?$"),    _handle_delete_scan),
@@ -1149,6 +1269,41 @@ class _StdlibHandler(BaseHTTPRequestHandler):
         if resp.body:
             self.wfile.write(resp.body)
 
+    def _send_stream(self, resp: StreamResponse) -> None:
+        """Write an SSE (or any iterator) response until it ends or the peer goes.
+
+        ``BaseHTTPRequestHandler`` speaks HTTP/1.0 by default, so there is no
+        chunked encoding to rely on: no ``Content-Length`` plus
+        ``Connection: close`` is the portable framing. SSE clients read the
+        body until close, which is exactly what a stream is.
+        """
+        origin = self.headers.get("Origin")
+        headers = dict(resp.headers)
+        xss_server = getattr(self.server, "_xss_server", None)
+        allowed_origins = getattr(xss_server, "cors_origins", []) if xss_server else []
+        allow_origin = cors_origin_for(origin, allowed_origins) if origin else None
+        if allow_origin:
+            headers["Access-Control-Allow-Origin"] = allow_origin
+            if allow_origin != "*":
+                headers["Access-Control-Allow-Credentials"] = "true"
+        headers.setdefault("X-Content-Type-Options", "nosniff")
+        self.close_connection = True
+        self.send_response(resp.status)
+        for key, value in headers.items():
+            self.send_header(key, str(value))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            for chunk in resp.body_iter:
+                if isinstance(chunk, str):
+                    chunk = chunk.encode("utf-8")
+                self.wfile.write(chunk)
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            # The client closed the tab or the network dropped. The stream
+            # generator's finally block unsubscribes; nothing to report.
+            pass
+
     def _headers_dict(self) -> dict:
         return {k: v for k, v in self.headers.items()}
 
@@ -1201,6 +1356,9 @@ class _StdlibHandler(BaseHTTPRequestHandler):
             resp = handler(ctx, m, body, query)
         except Exception as e:
             resp = Response.error(500, "internal_error", str(e))
+        if isinstance(resp, StreamResponse):
+            self._send_stream(resp)
+            return
         self._send_response(resp)
 
     # -- HTTP verbs -----------------------------------------------------
@@ -1271,7 +1429,15 @@ class StdlibServer:
             from .persistence import SqliteJobStore
             store = SqliteJobStore(db_path)
             print(f"[+] SQLite persistence enabled: {db_path}")
-        self.job_manager = JobManager(max_jobs=max_jobs, store=store)
+        # Stage A3: one event plane per server. JobManager publishes state
+        # transitions; the SSE route (and, later, the console) consumes them.
+        self.events = EventBus()
+        # Stage A2: engagements share the job database when one is configured.
+        # No db_path -> in-memory registry, same behaviour as before.
+        self.engagements = EngagementStore(db_path)
+        self.approvals = ApprovalStore(db_path)
+        self.job_manager = JobManager(max_jobs=max_jobs, store=store,
+                                      events=self.events)
         # Phase 28-2: optional webhook notifier.  When webhook_urls is
         # non-empty, every scan that reaches a terminal state fires a
         # POST to each URL with a JSON summary of the result.
@@ -1390,7 +1556,8 @@ class FlaskServer:
                  max_jobs: int = 200, verbose: bool = False,
                  cors_origins: str | list[str] | None = None,
                  max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
-                 ai_config: str | None = None) -> None:
+                 ai_config: str | None = None,
+                 db_path: str | None = None) -> None:
         try:
             from flask import Flask
         except ImportError as e:
@@ -1403,7 +1570,10 @@ class FlaskServer:
         self.ai_config = ai_config
         self.cors_origins = parse_cors_origins(cors_origins)
         self.max_body_bytes = max_body_bytes
-        self.job_manager = JobManager(max_jobs=max_jobs)
+        self.events = EventBus()
+        self.engagements = EngagementStore(db_path)
+        self.approvals = ApprovalStore(db_path)
+        self.job_manager = JobManager(max_jobs=max_jobs, events=self.events)
         self.app = Flask("xssentinel-api")
         self._register_routes()
         # Phase 29-1: enforce body size cap at the Flask level.
@@ -1481,8 +1651,21 @@ class FlaskServer:
             # Phase 29-1: apply CORS allowlist.
             origin = request.headers.get("Origin")
             allow_origin = cors_origin_for(origin, self.cors_origins) if origin else None
-            flask_resp = FResp(resp.body, status=resp.status,
-                               mimetype=resp.content_type)
+            if isinstance(resp, StreamResponse):
+                # Stage A3: Flask can stream an iterator directly. The
+                # request context must stay alive while the generator runs,
+                # which is what stream_with_context buys us.
+                from flask import stream_with_context
+                flask_resp = FResp(
+                    stream_with_context(resp.body_iter),
+                    status=resp.status,
+                    mimetype=resp.content_type,
+                )
+                for key, value in resp.headers.items():
+                    flask_resp.headers[key] = value
+            else:
+                flask_resp = FResp(resp.body, status=resp.status,
+                                   mimetype=resp.content_type)
             if allow_origin:
                 flask_resp.headers["Access-Control-Allow-Origin"] = allow_origin
                 if allow_origin != "*":
@@ -1500,10 +1683,21 @@ class FlaskServer:
         routes = [
             ("GET",    "/api/v1/health",            _handle_health),
             ("GET",    "/api/v1/info",              _handle_info),
+            ("GET",    "/api/v1/capabilities",      _handle_capabilities),
+            ("GET",    "/api/v1/tools",              _handle_list_tools),
+            ("GET",    "/api/v1/engagements",       _handle_list_engagements),
+            ("POST",   "/api/v1/engagements",       _handle_create_engagement),
+            ("GET",    "/api/v1/engagements/<id>",  _handle_get_engagement),
+            ("DELETE", "/api/v1/engagements/<id>",  _handle_delete_engagement),
+            ("GET",    "/api/v1/approvals",         _handle_list_approvals),
+            ("GET",    "/api/v1/approvals/<id>",    _handle_get_approval),
+            ("POST",   "/api/v1/approvals/<id>/approve", _handle_approve_approval),
+            ("POST",   "/api/v1/approvals/<id>/deny",    _handle_deny_approval),
             ("GET",    "/api/v1/metrics",           _handle_metrics),
             ("POST",   "/api/v1/scans",             _handle_create_scan),
             ("GET",    "/api/v1/scans",             _handle_list_scans),
             ("GET",    "/api/v1/scans/<id>/findings", _handle_get_findings),
+            ("GET",    "/api/v1/scans/<id>/events",   _handle_scan_events),
             ("GET",    "/api/v1/scans/<id>/report",   _handle_get_report),
             ("DELETE", "/api/v1/scans/<id>",        _handle_delete_scan),
             ("GET",    "/api/v1/scans/<id>",        _handle_get_scan),

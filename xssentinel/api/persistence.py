@@ -57,6 +57,7 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
     scan_id          TEXT PRIMARY KEY,
     target_url       TEXT NOT NULL,
+    engagement_id    TEXT NOT NULL DEFAULT '',
     method           TEXT NOT NULL DEFAULT 'GET',
     params           TEXT NOT NULL DEFAULT '{}',
     data             TEXT NOT NULL DEFAULT '{}',
@@ -107,6 +108,9 @@ class SqliteJobStore:
     # first keeps the step idempotent, so reopening the same file is harmless.
     _ADDED_COLUMNS = (
         ("hygiene_count", "INTEGER NOT NULL DEFAULT 0"),
+        # Stage A2: pre-A2 databases have no engagement column. Older rows
+        # come back with the empty default, i.e. standalone scans.
+        ("engagement_id", "TEXT NOT NULL DEFAULT ''"),
     )
 
     def _ensure_columns(self) -> None:
@@ -162,14 +166,15 @@ class SqliteJobStore:
         with self._lock:
             self._conn.execute(
                 """INSERT OR REPLACE INTO jobs
-                   (scan_id, target_url, method, params, data, options,
-                    state, created_at, started_at, finished_at, error,
-                    findings, finding_count, hygiene_count,
+                   (scan_id, target_url, engagement_id, method, params, data,
+                    options, state, created_at, started_at, finished_at,
+                    error, findings, finding_count, hygiene_count,
                     high_severity_count, requests_made, waf_name,
                     coverage_summary, seq)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (scan_id,
                  job_dict.get("target_url", ""),
+                 job_dict.get("engagement_id", ""),
                  job_dict.get("method", "GET"),
                  params, data, options,
                  job_dict.get("state", "pending"),
@@ -257,6 +262,7 @@ def job_to_store_dict(job) -> dict[str, Any]:
     return {
         "scan_id": job.scan_id,
         "target_url": job.target_url,
+        "engagement_id": job.engagement_id,
         "method": job.method,
         "params": job.params,
         "data": job.data,
@@ -292,6 +298,7 @@ def store_dict_to_job(d: dict[str, Any]):
     return Job(
         scan_id=d["scan_id"],
         target_url=d.get("target_url", ""),
+        engagement_id=d.get("engagement_id", "") or "",
         method=d.get("method", "GET"),
         params=d.get("params") or {},
         data=d.get("data") or {},

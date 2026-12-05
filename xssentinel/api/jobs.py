@@ -54,6 +54,9 @@ class Job:
 
     scan_id: str
     target_url: str
+    # Stage A2: scans created inside an engagement carry its id. Empty means
+    # a standalone scan (every pre-A2 caller stays unchanged).
+    engagement_id: str = ""
     method: str = "GET"
     params: dict = field(default_factory=dict)
     data: dict = field(default_factory=dict)
@@ -116,6 +119,7 @@ class Job:
         """Return a JSON-serializable summary (no findings list)."""
         return {
             "scan_id": self.scan_id,
+            "engagement_id": self.engagement_id,
             "target_url": self.target_url,
             "method": self.method,
             "state": self.state,
@@ -160,11 +164,17 @@ class JobManager:
     """
 
     def __init__(self, max_jobs: int = 200, store=None,
-                 max_concurrent: int = 4, job_timeout_s: int = 1800) -> None:
+                 max_concurrent: int = 4, job_timeout_s: int = 1800,
+                 events=None) -> None:
         self._jobs: dict[str, Job] = {}
         self._lock = threading.Lock()
         self._max_jobs = max_jobs
         self._seq_counter: int = 0
+        # Stage A3: optional event plane (api/events.EventBus).  None keeps
+        # every existing caller -- including the MCP async tools -- on the
+        # old silent path.  A sink failure must never break a scan, so
+        # _emit() swallows everything.
+        self._events = events
         # Optional durable store (Phase 28-1).  When set, every state
         # transition is mirrored to SQLite so history survives restarts.
         self._store = store
@@ -183,6 +193,34 @@ class JobManager:
                                         daemon=True)
         self._reaper.start()
 
+    # -- events -----------------------------------------------------------
+    def _emit(self, job: Job, event: str, **extra) -> None:
+        """Publish one job event. Never raises, never holds ``self._lock``.
+
+        The caller is responsible for invoking this *after* releasing the
+        lock: EventBus has its own lock and a subscriber callback must never
+        be able to block a state transition. A broken sink is a degraded
+        observability surface, not a failed scan.
+        """
+        bus = self._events
+        if bus is None:
+            return
+        data = {
+            "scan_id": job.scan_id,
+            "engagement_id": job.engagement_id,
+            "state": job.state,
+            "target_url": job.target_url,
+            "method": job.method,
+            "created_at": job.created_at,
+        }
+        data.update(extra)
+        try:
+            bus.publish(job.scan_id, event, data)
+        except (TypeError, ValueError, RuntimeError):
+            # A malformed event is an observability bug, not a scan failure;
+            # these are the shapes a bad payload or a closed queue raises.
+            pass
+
     def _reaper_loop(self) -> None:
         """Phase 147 (G-05): pending job dispatcher + job timeout reaper.
 
@@ -192,6 +230,8 @@ class JobManager:
         """
         while not self._reaper_stop.wait(2.0):
             try:
+                started: list[Job] = []
+                timed_out: list[Job] = []
                 with self._lock:
                     pending = [j for j in self._jobs.values()
                                if j.state == JobState.PENDING]
@@ -209,14 +249,15 @@ class JobManager:
                                 daemon=True)
                             job._thread = t
                             t.start()
+                            started.append(job)
                     now_mono = time.monotonic()
                     for job in self._jobs.values():
                         if job.state != JobState.RUNNING or job._thread is None:
                             continue
-                        started = getattr(job, "_started_mono", None)
-                        if started is None:
+                        started_at = getattr(job, "_started_mono", None)
+                        if started_at is None:
                             continue
-                        if now_mono - started > self._job_timeout_s:
+                        if now_mono - started_at > self._job_timeout_s:
                             # Phase 147 (G-05): mark failed AND fire the
                             # cooperative cancel flag so a well-behaved
                             # worker stops issuing requests; the terminal
@@ -230,6 +271,14 @@ class JobManager:
                                          f"{self._job_timeout_s}s")
                             self._persist_locked(job)
                             self._gate.release()
+                            timed_out.append(job)
+                # Stage A3: publish outside the lock -- a subscriber must
+                # never be able to block the dispatcher.
+                for job in started:
+                    self._emit(job, "scan.running",
+                               started_at=job.started_at)
+                for job in timed_out:
+                    self._emit(job, "scan.failed", error=job.error)
             except Exception:  # reaper never dies
                 continue
 
@@ -245,6 +294,7 @@ class JobManager:
         params: dict | None = None,
         data: dict | None = None,
         options: dict | None = None,
+        engagement_id: str = "",
     ) -> Job:
         """Create a new job in PENDING state and return it.
 
@@ -259,6 +309,7 @@ class JobManager:
         job = Job(
             scan_id=scan_id,
             target_url=target_url,
+            engagement_id=engagement_id or "",
             method=method,
             params=params or {},
             data=data or {},
@@ -270,6 +321,7 @@ class JobManager:
             self._jobs[scan_id] = job
             self._evict_if_needed_locked()
             self._persist_locked(job)
+        self._emit(job, "scan.created")
         return job
 
     # -- persistence helpers (Phase 28-1) --------------------------------
@@ -344,6 +396,11 @@ class JobManager:
         evict = len(self._jobs) - self._max_jobs
         for _, sid in terminal[:evict]:
             self._jobs.pop(sid, None)
+            # Stage A3: an evicted job's replay buffer has no reader left.
+            # EventBus has its own lock and never calls back into the
+            # manager, so taking it under this lock cannot deadlock.
+            if self._events is not None and hasattr(self._events, "forget"):
+                self._events.forget(sid)
 
     # -- start ------------------------------------------------------------
     def start(self, scan_id: str, worker: Callable[[Job], None]) -> None:
@@ -384,12 +441,16 @@ class JobManager:
             # Only transition to FAILED if the job is still active.
             # If the worker already marked itself COMPLETED/CANCELLED,
             # preserve that state.
+            failed = False
             with self._lock:
                 if job.state in JobState.ACTIVE:
                     job.state = JobState.FAILED
                     job.error = f"{type(e).__name__}: {e}"
                     job.finished_at = datetime.now().isoformat(timespec="seconds")
                     self._persist_locked(job)
+                    failed = True
+            if failed:
+                self._emit(job, "scan.failed", error=job.error)
         finally:
             # Phase 147 (G-05): terminal guard -- if the reaper timed this
             # job out while the worker was still running, the worker's
@@ -421,6 +482,7 @@ class JobManager:
             job.state = JobState.RUNNING
             job.started_at = datetime.now().isoformat(timespec="seconds")
             self._persist_locked(job)
+        self._emit(job, "scan.running", started_at=job.started_at)
 
     def mark_completed(
         self, scan_id: str, *, findings: list[dict],
@@ -449,6 +511,17 @@ class JobManager:
                 else JobState.COMPLETED
             job.finished_at = datetime.now().isoformat(timespec="seconds")
             self._persist_locked(job)
+        event = ("scan.cancelled" if job.state == JobState.CANCELLED
+                 else "scan.completed")
+        self._emit(
+            job, event,
+            finding_count=job.finding_count,
+            hygiene_count=job.hygiene_count,
+            high_severity_count=job.high_severity_count,
+            requests_made=job.requests_made,
+            waf_name=job.waf_name,
+            finished_at=job.finished_at,
+        )
 
     def mark_failed(self, scan_id: str, error: str) -> None:
         with self._lock:
@@ -459,6 +532,8 @@ class JobManager:
             job.error = error
             job.finished_at = datetime.now().isoformat(timespec="seconds")
             self._persist_locked(job)
+        self._emit(job, "scan.failed", error=job.error,
+                   finished_at=job.finished_at)
 
     def request_cancel(self, scan_id: str) -> bool:
         """Cooperatively request cancellation of a running scan.
@@ -479,7 +554,8 @@ class JobManager:
             if job.state in JobState.TERMINAL:
                 return False
             job._cancel_requested.set()
-            return True
+        self._emit(job, "scan.cancel_requested")
+        return True
 
     def is_cancel_requested(self, scan_id: str) -> bool:
         with self._lock:
@@ -516,6 +592,7 @@ class JobManager:
         Returns True if removed, False if the job was active (cannot
         delete a running scan -- cancel it first).
         """
+        removed = False
         with self._lock:
             job = self._jobs.get(scan_id)
             if job is None:
@@ -528,4 +605,7 @@ class JobManager:
                     self._store.delete(scan_id)
                 except Exception:
                     pass
-            return True
+            removed = True
+        if removed and self._events is not None and hasattr(self._events, "forget"):
+            self._events.forget(scan_id)
+        return removed

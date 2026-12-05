@@ -22,11 +22,22 @@ thread-safe in-memory store.
 Endpoints (see ``server.py`` for the canonical routing table):
 
   GET    /api/v1/health                -- liveness probe
-  GET    /api/v1/info                  -- version + detection-layer list
-  POST   /api/v1/scans                 -- start a scan (returns scan_id)
+  GET    /api/v1/info                  -- version + derived capability list
+  GET    /api/v1/capabilities          -- machine-first capability document
+  GET    /api/v1/tools                 -- typed tool catalogue (from MCP)
+  POST   /api/v1/engagements           -- create a scoped engagement (RoE)
+  GET    /api/v1/engagements           -- list engagements
+  GET    /api/v1/engagements/{id}      -- engagement detail + scan ids
+  DELETE /api/v1/engagements/{id}      -- delete (refuses active scans)
+  GET    /api/v1/approvals             -- approval queue (state/engagement)
+  POST   /api/v1/approvals/{id}/approve|deny -- decide a pending action
+  POST   /api/v1/scans                 -- start a scan (returns scan_id;
+                                          engagement_id enables scope/RoE,
+                                          assistant mode requires approval)
   GET    /api/v1/scans                 -- list scans (status filter)
   GET    /api/v1/scans/{id}            -- scan status + summary
   GET    /api/v1/scans/{id}/findings   -- findings only (JSON)
+  GET    /api/v1/scans/{id}/events     -- SSE state stream (Last-Event-ID)
   GET    /api/v1/scans/{id}/report     -- full report (?format=html|json|...
                                           &ai=1 to add the AI narrative)
   DELETE /api/v1/scans/{id}            -- cancel a running scan

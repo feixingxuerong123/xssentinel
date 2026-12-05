@@ -8,11 +8,13 @@ a distinction auditors and CI gates increasingly demand.
 
 Three dimensions of coverage are tracked per endpoint:
 
-  1. **Layers** -- which of the 23 detection layers (L1 reflected,
-     L2 WAF-evade, L3 DOM-static, L4 stored, L5 blind/OOB, L6 DOM-
-     dynamic, L7 mutation/clobber/template/polyglot/jsonp/csp, L8
-     postmessage/proto/sw/worker/redirect/framework/header/path/
-     cookie/error/markdown) actually ran on this endpoint.
+  1. **Layers** -- which registered detection layers (the ``LAYERS`` table
+     below: L1 reflected, L2 WAF-evade, L3 DOM-static, L4 stored, L5
+     blind/OOB, L6 DOM-dynamic, L7 mutation/clobber/template/polyglot/jsonp/
+     csp, L8 postmessage/proto/sw/worker/redirect/framework/header/path/
+     cookie/error/markdown, plus the L9 discovery layers) actually ran on
+     this endpoint. The table is the single source; do not restate its
+     length in prose.
 
   2. **Parameters** -- each parameter that was probed, whether the
      marker reflected, the context it landed in, and how many payload
