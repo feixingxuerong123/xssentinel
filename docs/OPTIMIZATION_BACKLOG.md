@@ -13,6 +13,9 @@
 | A2 | **playwright 文件独立串行阶段** | 未实现候选 | AGENTS Phase 420：`--jobs 2` 下批内浏览器超时反复出现；单跑绿。不因一次全绿就删掉这条。 |
 | A3 | **全量门跳过原因落盘** | 未做 | 现在只报「skip 19 例 / 10 文件」；`test_sandbox_fidelity` 的 oracle 产物实测存在却仍可能整文件跳过。跑门时把 skip 清单 + 原因一起存。 |
 | A4 | **文档瘦身** | 本轮完成 | §8.6–8.16、AGENTS Phase ≤418 已原样归档；本文件 ≤100 行。后续新增 Phase 时不再往 AGENTS「当前状态」无限追加。 |
+| A5 | **MCP `agent_run` / `agent_status`** | 未做（单独一轮） | Stage B 循环已有 CLI；接 MCP 会动到工具数量/outputSchema/annotations 守卫，需一轮专门改 `mcp_schemas.py` 与对应测试。 |
+| A6 | **智能体行动空间扩展** | 未做 | 当前 `LocalToolRunner` 只有 scan/verify/report；缺 HTTP 原始重放、浏览器动作、外部工具适配器。按 `ToolRunner` 协议加，不要堆进 Executor。 |
+| A7 | **XBOW / Cybench 智能体基准** | 未做 | 内部 XSS 矩阵满分不外推到智能体；需要 transcript + 成本/步数口径，见评估文档 §12。 |
 
 ## B. 需要外部条件（不是代码问题）
 

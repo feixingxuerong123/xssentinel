@@ -16,6 +16,56 @@
 
 ## [Unreleased]
 
+### Added(2026-12-05,Stage A1–A3):能力单一来源、交战范围与 SSE 事件面
+
+- `/api/v1/capabilities` 与 `/api/v1/info` 的检测层清单改为从 `coverage.LAYERS`
+  派生,修掉 REST 硬编码 26 层、控制台显示"26 个检测层"而引擎实际跑 56 层的
+  契约漂移;两个端点都带 installation 的 `features`(headless/async/ast/...)。
+- `POST / GET / DELETE /api/v1/engagements`:Scope(host/path 白名单、deny 优先)
+  与 RoE(动作禁用、时段窗口)在 **Job 创建之前**校验。越界目标返回
+  `403 scope_denied` 且不创建 Job、不发任何请求。扫描可带 `engagement_id`,
+  `jobs` 表经 `_ADDED_COLUMNS` 幂等加列,老行读回空串。
+- `GET /api/v1/scans/{id}/events`:SSE 状态流(created/running/completed/
+  failed/cancelled),支持 `Last-Event-ID` 回放,事件带 `engagement_id`。
+  桌面控制台选中任务时订阅,终态主动关闭,失败时回退原轮询。
+- `GET /api/v1/tools`:从 MCP 工具定义与注解**派生**的 typed 工具目录
+  (风险 / 是否需批准 / input+output schema),供智能体发现,不另写一份名单。
+- `GET/POST /api/v1/approvals`:审批队列。assistant 交战里的主动扫描在 Job
+  创建前需要批准,未批返回 `428 approval_required` 且不创建 Job、不发请求;
+  批准用 digest 绑定目标+方法,换目标或换交战不能复用。
+
+新增守卫 `tests/test_stage_a_{capabilities,engagement,sse,tool_registry,approval}.py`
+共 62 例;扫描判定语义未改。详见 `docs/PENTEST_AGENT_EVALUATION_2026-12-05.md` §12。
+
+### Added(2026-12-05,Stage B):Planner–Executor 循环骨架
+
+- 新包 `xssentinel.agent`:typed 契约(闭合信号词表)、规则计划器 + 可选 LLM
+  提议器(只提议动作,不判定 finding)、Executor(预算/急停/检查点/审批门/反思
+  上限)、SQLite + JSONL 记忆、Reflector 失败分类。所有动作都通过
+  `ToolRunner` 协议派发,扫描判定仍由现有确定性引擎负责。
+- `python -m xssentinel.agent`:默认 assistant 模式(主动动作未批不发请求)、
+  `--mode auto`、预算/DB/artifacts/`--resume --approval-id`;本地 handler
+  调真实 Scanner。真实靶场实测:19 requests / 3 findings,证据类如实保留。
+- 新增守卫 `tests/test_stage_b_agent.py` 16 例;未接 MCP `agent_run`,
+  未加 shell/浏览器/外部工具动作,详见评估文档 §12。
+
+### Added(2026-12-05,Phase T5):MCP 暴露有界的 agent 交战
+
+- 新增两个 **modern-only** MCP 工具:`xssentinel_agent_run`(跑一轮有预算的
+  Planner–Executor 交战,默认 assistant 在第一个主动动作前暂停并返回
+  `approval_id`,0 请求;显式 `mode=auto` 才连跑)与
+  `xssentinel_agent_status`(只读本地 checkpoint/findings/审计事件,不发请求)。
+  传统帧仍是 7 工具且不能调用它们。
+- 交战 scope / RoE 在 runner 构造前校验;`scope_denied` / `roe_denied` 进
+  结构化错误。`XSSENTINEL_AGENT_DB` 可让 MCP 与 REST `--db` 共用 sqlite,
+  人工经 `POST /api/v1/approvals/{id}/approve` 批准；不设置则状态在进程内,
+  如实声明。
+- `server/discover` 宣告 `agentTools` / `agentWorkflow`;`GET /api/v1/tools`
+  与新工具的定义、注解、schema 全部从 `mcp_schemas.py` 派生,不另写名单。
+- 新增守卫 `tests/test_phase_t5_mcp_agent_tools.py` 12 例；邻接 351 passed、
+  ruff 零；真实 stdio 子进程 auto 交战 4 步 / 19 requests / 3 findings。
+  **未跑全量门**；action space 仍只有 scan/verify/report,详见评估文档 §13。
+
 ## [2.3.0] - 2026-12-04
 
 ### Added(2026-12-04,Phase 421):REST 的 `hygiene_count`,以及一个判定、七个读取点
