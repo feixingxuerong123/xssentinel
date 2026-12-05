@@ -13,7 +13,7 @@
 
 | 组合体 | 核心 | Mixin | 行数上限 |
 |---|---|---|---|
-| `Scanner`（sync） | `core/scanner.py` | `StoredBlindMixin`（L4 存储两步 + L5 盲打收网）· `AdvancedLayerMixin`（L3 DOM + L7/L8 高级层）· `CrawlMixin`（BFS 爬取 / 隐藏参数挖矿 / source map） | 核心 2650 / layers 1050 / crawl 550 / stored 1200 |
+| `Scanner`（sync） | `core/scanner.py` | `StoredBlindMixin`（L4 存储两步 + L5 盲打收网）· `AdvancedLayerMixin`（L3 DOM + L7/L8 高级层）· `CrawlMixin`（BFS 爬取 / 隐藏参数挖矿 / source map） | 核心 2500 / layers 1050 / crawl 550 / stored 1200 |
 | `AsyncScanner`（async） | `core/async_scanner.py` | `AsyncHeadlessVerifyMixin` · `AsyncDetectionLayersMixin` · `AsyncCrawlMixin` | 核心 1600 / layers 2350 / crawl 650 / verify 145 / common 520 |
 | `_AsyncScannerShim`（async 复用 sync 检测代码的适配体） | `core/async_scanner_common.py` | 复用 sync 的 `AdvancedLayerMixin` + `CrawlMixin` | common 520（同上） |
 

@@ -39,8 +39,9 @@ BUDGETS = {
     # _probe_reflection_profile -- the reflection path already lives in this
     # file, so the ceiling follows the table convention (measured + ~10%)
     # instead of splitting half a method into another file.  Measured at
-    # raise time: 2438 / 1107.
-    "scanner.py": 2650,
+    # raise time: 2438 / 1107.  Lowered again when the payload-variant ladder
+    # left _try_payload: 2272 measured, so the ceiling is that + ~10%.
+    "scanner.py": 2500,
     "scanner_layers.py": 1050,
     "scanner_crawl.py": 550,
     # Phase 371: three Phase-364 shape probes moved out of scanner.py
@@ -55,6 +56,11 @@ BUDGETS = {
     # here, driven by one ParamScanState, so scanner.py keeps only the wiring
     # its parity tests pin.  Measured at split time: 377.
     "scanner_param_scan.py": 415,
+    # 2026-12: the four payload-variant sources _try_payload used to decide
+    # between (static transforms, context mutations, multi-encoding chains, WAF
+    # bypass chains) plus the Phase 31 ordering moved here as a pure function,
+    # so the probe loop in scanner.py is a loop again.  Measured: 143.
+    "scanner_payload_variants.py": 160,
     "findings.py": 450,
     "async_scanner.py": 1600,
     "async_scanner_layers.py": 2350,
