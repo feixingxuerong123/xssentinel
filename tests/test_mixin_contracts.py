@@ -44,6 +44,7 @@ HIERARCHIES = {
         ("scanner_layers.py", "AdvancedLayerMixin"),
         ("scanner_crawl.py", "CrawlMixin"),
         ("scanner_shapes.py", "ShapesMixin"),
+        ("scanner_param_scan.py", "ParamScanMixin"),
     ),
     "AsyncScanner (async)": (
         ("async_scanner.py", "AsyncScanner"),

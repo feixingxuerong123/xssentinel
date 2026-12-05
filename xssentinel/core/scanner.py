@@ -25,7 +25,7 @@ from .budget import BudgetExhausted, CircuitOpen
 from . import context as ctx
 from . import waf as wafmod
 from . import verifier
-from . import dom as dommod  # noqa: F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
+from . import dom as dommod  # noqa: F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
 from . import dom_engine
 from . import poc as pocmod
 from .oob import OOBListener
@@ -34,13 +34,13 @@ from .requester import Requester, CountingRequester
 # JSONP callback, CSP analysis, polyglot, WAF bypass chains.  These modules
 # are only referenced by the Mixin classes below; import them anyway so
 # their module-level side effects (e.g. layer registration) run at startup.
-from . import mutation as mxss_mod  # noqa: F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
-from . import dom_clobber as clobber_mod  # noqa: F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
-from . import template as tpl_mod  # noqa: F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
-from . import jsonp as jsonp_mod  # noqa: F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
+from . import mutation as mxss_mod  # noqa: F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
+from . import dom_clobber as clobber_mod  # noqa: F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
+from . import template as tpl_mod  # noqa: F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
+from . import jsonp as jsonp_mod  # noqa: F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
 from . import csp as csp_mod
 from . import document_kind as dk_mod
-from . import polyglot as poly_mod  # noqa: F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
+from . import polyglot as poly_mod  # noqa: F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
 from . import bypass as bypass_mod
 # Phase 13: advanced payload engineering.
 #   - ctx_mutation: context-aware mutation engine (replaces the static
@@ -60,9 +60,9 @@ from . import generator as gen_mod
 from . import pre_encode as pre_mod
 # Crawler enhancements (Phase 3): JS miner, form miner, param miner.
 # Imported for Mixin runtime availability; scanner_crawl does its own import.
-from . import js_miner, form_miner, param_miner  # noqa: F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
+from . import js_miner, form_miner, param_miner  # noqa: F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
 # Phase 18: SPA headless crawler (Playwright-driven, replaces BS4 for SPAs).
-from . import spa_crawler as spa_mod  # noqa: F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
+from . import spa_crawler as spa_mod  # noqa: F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
 # Reporting enhancements (Phase 6): CVSS scoring + replay PoC.
 from . import cvss as cvss_mod
 from . import replay as replay_mod
@@ -71,7 +71,7 @@ from . import verify_fix as verifyfix_mod
 # were exercised per endpoint so the report can prove comprehensiveness.
 from . import coverage as cov_mod
 from .logger import get_logger
-from .parser_utils import bs_parser as _bs_parser  # noqa: F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
+from .parser_utils import bs_parser as _bs_parser  # noqa: F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
 
 SEVERITY_ORDER = {"high": 3, "medium": 2, "low": 1, "info": 0}
 
@@ -81,7 +81,7 @@ _log = get_logger("scanner")
 # Combinations are ordered by realistic bypass payoff; the engine stops at
 # `max_transforms` entries (default 12) so coverage scales with the flag.
 
-from .findings import (Finding, EVIDENCE_OOB, _DEFAULT_TRANSFORMS,  # noqa: E402,F401  (Mixin 运行时引用:scanner 由 Mixin 组合,静态分析看不见)
+from .findings import (Finding, EVIDENCE_OOB, _DEFAULT_TRANSFORMS,  # noqa: E402,F401  (Mixin 杩愯鏃跺紩鐢?scanner 鐢?Mixin 缁勫悎,闈欐€佸垎鏋愮湅涓嶈)
                        _grade_evidence, _norm, _proof,
                        _safe_snippet, cap_unverified_severity,
                        extract_replay_token)
@@ -89,6 +89,7 @@ from .scanner_stored import StoredBlindMixin  # noqa: E402
 from .scanner_stored_auto import StoredAutoMixin  # noqa: E402
 from .scanner_layers import AdvancedLayerMixin  # noqa: E402
 from .scanner_crawl import CrawlMixin  # noqa: E402
+from .scanner_param_scan import ParamScanMixin, ParamScanState  # noqa: E402
 from .scanner_shapes import ShapesMixin  # noqa: E402
 from .stealth import marker as _stem_marker  # noqa: E402
 
@@ -128,7 +129,8 @@ def _set_json_leaf(obj, path: str, value) -> None:
     cur[tokens[-1]] = value
 
 
-class Scanner(StoredBlindMixin, StoredAutoMixin, AdvancedLayerMixin,
+class Scanner(ParamScanMixin, StoredBlindMixin, StoredAutoMixin,
+              AdvancedLayerMixin,
              CrawlMixin, ShapesMixin):
     # Which engine produced these findings.  Until this existed the artifact
     # could not answer the question at all: `--async` with aiohttp missing
@@ -817,301 +819,35 @@ class Scanner(StoredBlindMixin, StoredAutoMixin, AdvancedLayerMixin,
         self.coverage.record_param(url, param, in_body=is_body, method=method,
                                    reflected=True, context=context)
 
-        # Build candidate payloads for this context + cross-context polyglots.
-        candidates, polies = self._build_candidates(context, marker_escaped)
-        # Phase 31: reflection profile -- ONE sandwich probe reveals which
-        # special characters survive the filter/encoder.  Payloads whose
-        # critical characters are gone move to the back (stable reorder)
-        # and transform chains that can restore them are tried first.
-        transform_priority = None
-        bases = candidates + polies
-        # Phase 177: queue a small candidate slice for each additional
-        # reflection context AFTER the primary queue.  The payload-loop cap
-        # (effective_max) is untouched, so single-reflection behaviour and
-        # request counts are identical; extras only fire when the primary's
-        # payloads leave budget unspent.
-        if extra_contexts:
-            _seen = {b.get("payload") for b in bases if isinstance(b, dict)}
-            for _xc in extra_contexts:
-                for p in self._build_candidates(_xc, marker_escaped)[0]:
-                    if isinstance(p, dict) and p.get("payload") not in _seen:
-                        _seen.add(p.get("payload"))
-                        bases.append(p)
-        bases, transform_priority, profile = self._prioritize_bases(
-            req, url, method, params, data, param, is_body,
-            bases, context, marker_escaped)
-        # Phase 188: keep the profile reachable at record time -- the
-        # kxss-style meta-char triage belongs on the finding (report users
-        # read it), not only in the queue ordering.
-        _prof_store = getattr(self, "_reflection_profiles", None)
-        if _prof_store is None:
-            _prof_store = {}
-            self._reflection_profiles = _prof_store
-        _prof_store[(url, param)] = profile
-        # Phase 353 adaptive transform budget: a full raw reflection with no
-        # WAF means the server is not filtering the special characters the
-        # ladder exists to restore, so only the first four families are worth
-        # paying for.  XSS_ADAPTIVE_BUDGET=0 is the A/B switch.
-        _adaptive_cap = None
-        if (os.environ.get("XSS_ADAPTIVE_BUDGET", "1") != "0"
-                and os.environ.get("XSS_BUDGET_V2", "1") != "0"):
-            try:
-                if (isinstance(profile, dict)
-                        and profile.get("full_reflection")
-                        and not (waf_info or {}).get("waf")):
-                    _adaptive_cap = 4
-            except Exception:
-                _adaptive_cap = None
-        # Phase 96: RCDATA breakout surfacing.  When the marker reflected
-        # inside <textarea>/<title>/<xmp>, direct injections are inert
-        # (the verifier correctly rejects them) while the closing-tag
-        # breakout is the one vector that actually fires on raw echo.
-        # The corpus has no breakout payloads, so prepend generated
-        # variants built from the top candidates -- zero extra probe
-        # requests, the profile already knows.
-        bases, _rcd_tag = rp_mod.surface_rcdata_breakouts(profile, bases)
-        if _rcd_tag and self.verbose:
-            _log.debug(f"    [rcdata] reflection inside <{_rcd_tag}> -> "
-                       "breakout variants lead the queue")
-        # Phase 364: same idea, three more measured shapes -- all generated
-        # from the existing queue, so a healthy endpoint pays nothing.
-        #   * prefix bypass: the sandwich probe was rejected outright while
-        #     the plain marker reflected (whole-value WAF) or only its
-        #     leading characters were entity-encoded (prefix encoder).
-        #   * noscript breakout: the token sits in RAWTEXT.
-        #   * srcdoc entity: the token sits in an iframe[srcdoc] value.
-        if profile is None and not marker_escaped:
-            _prefixes = (("0" * _prefix_pad, "\x00") if _prefix_pad
-                         else rp_mod.PREFIX_BYPASS_PREFIXES)
-            bases, _pfx_tag = rp_mod.surface_prefix_bypasses(bases, _prefixes)
-            if _pfx_tag and self.verbose:
-                _log.debug(f"    [prefix] probe rejected -> {_prefixes} "
-                           "variants lead the queue")
-        _nos_seeds = None
-        if isinstance(profile, dict) and profile.get("noscript_tag"):
-            # The reflection may be classified as url_href (meta refresh) or
-            # something else; the breakout itself must be a real tag, so seed
-            # from the HTML corpus head instead of the classified corpus.
-            _nos_seeds = self._build_candidates("html_element", False)[0][:3]
-        bases, _nos_tag = rp_mod.surface_noscript_breakouts(
-            profile, bases, seeds=_nos_seeds)
-        if _nos_tag and self.verbose:
-            _log.debug("    [noscript] reflection inside <noscript> -> "
-                       "breakout variants lead the queue")
-        bases, _srcdoc_tag = rp_mod.surface_srcdoc_entities(profile, bases)
-        if _srcdoc_tag and self.verbose:
-            _log.debug("    [srcdoc] reflection inside iframe[srcdoc] -> "
-                       "entity-spelled handler variants lead the queue")
-        # Phase 95: profile-backed escape convergence.  ``is_marker_escaped``
-        # looks at the characters ADJACENT to the marker, but for a plain
-        # alphanumeric marker echoed inside an element body those neighbours
-        # are the page's own structural characters, which no server encodes
-        # -- so the Phase 27-1 check returned False on exactly the endpoints
-        # it was written for and the convergence budget never kicked in
-        # (escaped cases paid ~203 requests instead of ~10).  The sandwich
-        # probe is authoritative: a working encoder must reflect the probed
-        # characters as entities, and when every character REQUIRED to break
-        # out of this context comes back encoded, converge exactly as if the
-        # adjacent-entity check had fired.
-        if (not marker_escaped
-                and rp_mod.profile_says_encoded(profile, context)):
-            marker_escaped = True
-            if self.verbose:
-                _log.debug("    [converge] sandwich profile proves the "
-                           "encoder is solid -> shrinking budget")
-        # Phase 27-1: when the marker is escaped, also cap the total payload
-        # budget at 3 (2 candidates + 1 polyglot) so we don't iterate through
-        # the full max_payloads budget on an encoded reflection.
-        # Phase 34: structured-param pre-encoding (DalFox-style).  Values
-        # carried in base64 / double-base64 / JSON / JWT containers never
-        # see raw payloads -- the container must be re-wrapped or the app
-        # decodes garbage.  A hit here skips the plain-text loop entirely.
-        orig_value = (data.get(param) if is_body else params.get(param)) or ""
-        enc_struct = pre_mod.detect_structure(orig_value)
-        confirmed = False
-        if enc_struct != "none":
-            if self.verbose:
-                _log.debug(f"    [pre-encode] param '{param}' uses {enc_struct}")
-            confirmed = self._try_pre_encoded(
-                req, url, method, params, data, param, is_body,
-                orig_value, enc_struct, context)
-            if confirmed:
-                self.coverage.record_param(url, param, in_body=is_body,
-                                           method=method, confirmed=True)
-                self.coverage.record_finding(url, method)
-        # Phase 35: CSP-aware budget gating.  A strict CSP (inline scripts
-        # blocked and the analyzer found NO bypass path) makes inline
-        # reflection payloads futile -- cut the budget to a small probe set
-        # (same rationale as the Phase 27-1 encoded-marker early-stop) and
-        # skip the position-shift fallback.  Bypassable / absent CSP keeps
-        # the full budget.
-        # Phase 35/36: CSP header extraction shared by the budget gate
-        # and the nonce-leak exploitation below.
-        csp_hdr = ""
-        try:
-            csp_hdr = resp.headers.get("Content-Security-Policy") or ""
-        except Exception:
-            csp_hdr = ""
-        csp_strict = bool(csp_hdr) and csp_mod.is_strict_inline(csp_hdr)
-        if csp_strict:
-            self.coverage.touch_layer(url, "L1_csp_gate", method,
-                                      detail="strict CSP -> inline budget cut")
-            if self.verbose:
-                _log.debug("    [csp] strict CSP detected -> budget cut")
-        # Phase 36: CSP nonce-leak exploitation.  When a nonce CSP is in
-        # place AND the nonce leaks near the reflection point, fire a
-        # script carrying the REAL nonce.  The verifier allowlists the
-        # nonce against the response's own CSP header, so a server that
-        # rotates nonces per request cannot be falsely confirmed.
-        if not confirmed and csp_hdr:
-            confirmed = self._try_csp_nonce(
-                req, url, method, params, data, param, is_body,
-                csp_hdr, resp.text, marker, context) or confirmed
-        # Phase 187: CSP gadget chain.  A strict script-src that still
-        # allowlists a known gadget host (JSONP endpoint, Angular CDN, ...)
-        # re-opens script execution; inline payloads cannot confirm it (CSP
-        # blocks them) and only a browser can (the JSONP token rides a src
-        # attribute, so no static verdict is honest).  Attempted before the
-        # generic payload loop -- on such pages that loop is futile.
-        if not confirmed and csp_hdr and context:
-            confirmed = self._try_csp_gadget(
-                req, url, method, params, data, param, is_body,
-                csp_hdr, context) or confirmed
-        if marker_escaped:
-            effective_max = 3
-        elif csp_strict:
-            effective_max = 4
-        else:
-            effective_max = self.max_payloads
+        # Phase 44x (2026-12): the stages below used to be one 436-line
+        # function whose 46 locals crossed four stage boundaries.  The values
+        # that actually travel are named once here; each stage owns its writes.
+        st = ParamScanState(
+            req=req, url=url, method=method, params=params, data=data,
+            param=param, is_body=is_body, marker=marker,
+            sent_marker=sent_marker, prefix_pad=_prefix_pad, resp=resp,
+            context=context, extra_contexts=extra_contexts,
+            marker_escaped=marker_escaped, waf_info=waf_info)
+        self._ps_build_queue(st)
+        self._ps_pre_encode(st)
+        self._ps_csp_gates(st)
         # Phase 356: quote-escaping (PHP addslashes and friends) kills the
         # single-quoted marker while leaving the unquoted/double/backtick
         # shapes executable.  One probe buys the fan-out only on the targets
         # that actually need it; healthy endpoints and encoded reflections
         # keep paying exactly what they paid before.
-        quote_escaped = False
-        if (verifier.marker_forms_enabled() and not marker_escaped
-                and not csp_strict):
-            quote_escaped = self._detect_quote_escaping(
-                req, url, method, params, data, param, is_body)
-            if quote_escaped:
+        st.quote_escaped = False
+        if (verifier.marker_forms_enabled() and not st.marker_escaped
+                and not st.csp_strict):
+            st.quote_escaped = self._detect_quote_escaping(
+                st.req, st.url, st.method, st.params, st.data, st.param, st.is_body)
+            if st.quote_escaped:
                 self.coverage.touch_layer(
-                    url, "L1_marker_forms", method,
+                    st.url, "L1_marker_forms", st.method,
                     detail=("quote-escaping filter detected -> marker form "
                             "fan-out (single/double/backtick/numeric)"))
-        tried = 0
-        # Phase 363: with every quoting style gone the quoted marker is a
-        # syntax error at a block-statement sink, while the payload's own
-        # unquoted argument survives; keep the author's style for those
-        # pages (zero extra requests -- only the marker's shape changes).
-        _native_marker = rp_mod.quotes_dead(profile)
-        for base in ([] if confirmed else bases):
-            if tried >= effective_max:
-                break
-            self._check_cancel()
-            tried += 1
-            # Budget trim: form fan-out pays only for the first two candidate
-            # payloads.  The primary form already preserves the payload's own
-            # style (numeric for alert(1)), so a quote-escaping target usually
-            # confirms on the first plain probe; the extra shapes exist for
-            # operator payloads whose author wrote a quoted argument, and
-            # scanning every corpus entry in four shapes was a 4x slowdown.
-            marker_form_budget = 4 if (quote_escaped and tried <= 2) else 1
-            # Phase 20-3: record the payload class being dispatched.
-            pc_name = base.get("context", context) if isinstance(base, dict) else context
-            self.coverage.record_param(url, param, in_body=is_body,
-                                       method=method,
-                                       payload_class=pc_name,
-                                       payloads_sent=1)
-            if self._try_payload(req, url, method, params, data, param, is_body,
-                                 base["payload"], context, waf_info,
-                                 max_transforms_override=(
-                                     2 if marker_escaped else _adaptive_cap),
-                                 transform_priority=transform_priority,
-                                 marker_forms=marker_form_budget,
-                                 preserve_style=bool(
-                                     isinstance(base, dict)
-                                     and base.get("id") == "custom") or _native_marker):
-                # Phase 20-3: mark this param as confirmed.
-                self.coverage.record_param(url, param, in_body=is_body,
-                                           method=method, confirmed=True)
-                self.coverage.record_finding(url, method)
-                confirmed = True
-                break  # one confirmed finding per param is enough
-        # Phase 307: bounded encoding retry.  A reflected marker does not
-        # mean the raw payload survives: decode/normalize-then-reflect pages
-        # (XSSMaze realworld-encoding 1-3, decode 3-4) echo the marker but
-        # reject raw tags, and the ladder's token-rewriting encodings are
-        # skipped by the Phase-157 guard before a request is ever sent.  The
-        # same one-payload pass used for the not-reflected branch runs here,
-        # after the normal candidates have failed (so confirmed params and
-        # encoded reflections pay nothing).
-        if (not confirmed and not marker_escaped and not csp_strict
-                and not is_body):
-            confirmed = self._try_encoding_first(
-                req, url, method, params, data, param, is_body, resp)
-        # Phase 364: a callback/JSONP endpoint answers with Content-Type
-        # application/javascript and echoes the value as the function name.
-        # The HTML corpus is inert there (the endpoint strips parentheses),
-        # while a backtick call survives verbatim.  One request, and only on
-        # a script media type -- measured XSSMaze callback/level2.
-        if (not confirmed and not marker_escaped and not csp_strict
-                and not is_body):
-            confirmed = self._try_js_callback(
-                req, url, method, params, data, param, is_body, resp)
-            if confirmed:
-                self.coverage.record_param(url, param, in_body=is_body,
-                                           method=method, confirmed=True)
-                self.coverage.record_finding(url, method)
-        # Phase 364: handler-stripping sanitizers (XSSMaze
-        # html5-sanitizer/level2 removes every literal ``on*=`` while the
-        # browser still decodes entities inside an attribute VALUE such as
-        # iframe[srcdoc]).  One bounded probe per unconfirmed HTML-element
-        # reflection; the verifier only confirms an executable tree, so a
-        # healthy endpoint pays one request and gains nothing.
-        if (not confirmed and not marker_escaped and not csp_strict
-                and not is_body and context == "html_element"):
-            confirmed = self._try_srcdoc_bypass(
-                req, url, method, params, data, param, is_body, context)
-            if confirmed:
-                self.coverage.record_param(url, param, in_body=is_body,
-                                           method=method, confirmed=True)
-                self.coverage.record_finding(url, method)
-        # Phase 308: a case-inverting application turned our lowercase
-        # <script>/alert/token into uppercase, so every payload above is
-        # dead.  A swap-cased payload is restored by the same transform; the
-        # reflected marker's exact swap-case spelling is the gate, so normal
-        # pages and upper-first/titlecase pages pay nothing.
-        if (not confirmed and not marker_escaped and not csp_strict
-                and not is_body and marker != sent_marker
-                and marker == sent_marker.swapcase()):
-            confirmed = self._try_case_swap(
-                req, url, method, params, data, param, is_body, resp)
-        # Phase 33: parameter position shifting (Burp-style).  WAFs often
-        # guard only the parameter's ORIGINAL location (query or body).
-        # When a WAF is present and nothing confirmed, re-fire the top
-        # payloads with the parameter cloned into the OTHER location --
-        # the flipped is_body makes _set_param place it there.  Small
-        # fixed budget (3 payloads x capped transforms) keeps cost low.
-        if (not confirmed and not marker_escaped and not csp_strict
-                and waf_info and waf_info.get("waf")):
-            self._try_position_shift(
-                req, url, method, params, data, param, is_body,
-                bases, context, waf_info, transform_priority)
-        # Phase 193: HPP (HTTP Parameter Pollution, dalfox --hpp parity).
-        # Same parameter sent TWICE -- one occurrence the payload, the other
-        # benign, BOTH orderings probed (Phase 315).  Backends and filters
-        # disagree about which occurrence they inspect and which they
-        # render: first-benign/second-payload catches filters reading the
-        # first occurrence, first-payload/second-benign catches the mirror
-        # (first value rendered, last value filter-checked -- measured on
-        # XSSMaze hpp-level1).  WAF gate as before, widened with params the
-        # operator's URL itself duplicated (dup evidence, no WAF needed).
-        if (not confirmed and not marker_escaped and not csp_strict
-                and ((waf_info and waf_info.get("waf"))
-                     or param in getattr(self, "dup_params", ()))):
-            confirmed = self._try_hpp(
-                req, url, method, params, data, param, is_body,
-                bases, context) or confirmed
+        self._ps_payload_loop(st)
+        self._ps_fallbacks(st)
         # L5 Blind XSS: inject out-of-band callback payloads when an OOB
         # listener is configured. Confirmation happens later in collect_oob().
         if self.oob:
@@ -2404,7 +2140,7 @@ class Scanner(StoredBlindMixin, StoredAutoMixin, AdvancedLayerMixin,
         ``--headless`` (measured 2026-10-11, same target both engines:
         sync path_xss = browser-unavailable/no-proof while async's =
         browser-executed).  That asymmetry is also the prerequisite the
-        1.5-② severity cap is waiting on: capping "no browser evidence +
+        1.5-鈶?severity cap is waiting on: capping "no browser evidence +
         no proof" highs while the confirmation paths differed would have
         broken engine severity parity.
 
@@ -2476,7 +2212,7 @@ class Scanner(StoredBlindMixin, StoredAutoMixin, AdvancedLayerMixin,
         # engine would have confirmed.
         if getattr(self, "use_headless", False):
             self._maybe_headless_verify(finding)
-        # Phase 218: the evidence-shape severity cap (1.5-②) -- after the
+        # Phase 218: the evidence-shape severity cap (1.5-鈶? -- after the
         # mirror so a just-confirmed finding keeps its high shelf.
         cap_unverified_severity(finding.data)
         with self._lock:

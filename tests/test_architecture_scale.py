@@ -50,6 +50,11 @@ BUDGETS = {
     # Phase 352: stored auto-discovery is its own Mixin (125 lines measured)
     # so the stored round-trip file stays under its ceiling.
     "scanner_stored_auto.py": 150,
+    # 2026-12: the five stages of the old 436-line _scan_param (queue build,
+    # structured pre-encode, CSP gates, payload loop, bounded fallbacks) moved
+    # here, driven by one ParamScanState, so scanner.py keeps only the wiring
+    # its parity tests pin.  Measured at split time: 377.
+    "scanner_param_scan.py": 415,
     "findings.py": 450,
     "async_scanner.py": 1600,
     "async_scanner_layers.py": 2350,
