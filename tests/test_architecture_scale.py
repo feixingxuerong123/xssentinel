@@ -262,13 +262,24 @@ def test_architecture_report_table_quotes_report_budgets():
 #: the measured size plus ~10%; none of these files is being split this round,
 #: so the number is a ratchet, not a target.
 LARGE_MODULE_BUDGETS = {
-    "api/mcp_server.py": 2725,
-    "api/mcp_schemas.py": 890,
+    # Phase T5 (2026-12-05): two modern-only tool handlers + their state
+    # wiring. Measured 2749 at raise time; 2880 keeps ~5% headroom and leaves
+    # the module un-split (the schemas already live in mcp_schemas.py).
+    "api/mcp_server.py": 2880,
+    # Phase T5 (2026-12-05): two modern-only agent tools add their input and
+    # output schemas here on purpose -- one schema owner for MCP and the
+    # derived ToolSpec catalogue. Measured 988 at raise time; 1040 keeps the
+    # same ~5% headroom used for the other actively edited module above.
+    "api/mcp_schemas.py": 1040,
     "core/dom_engine.py": 1520,
     "core/dom_assets.py": 1035,
     "__main__.py": 2495,
     "core/verifier.py": 1960,
-    "api/server.py": 1780,
+    # Stage A (2026-12-05): capabilities + SSE added one route, one stream
+    # response path, and the Flask adapter branch. Measured 1751 at raise
+    # time; kept at +5.7% rather than the table's usual +10% because Stage A
+    # still has engagement/approval routes to land.
+    "api/server.py": 1850,
     "cli_runner.py": 1760,
     "core/sandbox.py": 1600,
     "core/report_ai.py": 1310,
