@@ -40,8 +40,9 @@ BUDGETS = {
     # file, so the ceiling follows the table convention (measured + ~10%)
     # instead of splitting half a method into another file.  Measured at
     # raise time: 2438 / 1107.  Lowered again when the payload-variant ladder
-    # left _try_payload: 2272 measured, so the ceiling is that + ~10%.
-    "scanner.py": 2500,
+    # left _try_payload: 2272 measured.  Lowered again when the four probe
+    # phases left it for scanner_payload_try.py: 2123 measured, ceiling +~10%.
+    "scanner.py": 2350,
     "scanner_layers.py": 1050,
     "scanner_crawl.py": 550,
     # Phase 371: three Phase-364 shape probes moved out of scanner.py
@@ -61,6 +62,12 @@ BUDGETS = {
     # bypass chains) plus the Phase 31 ordering moved here as a pure function,
     # so the probe loop in scanner.py is a loop again.  Measured: 143.
     "scanner_payload_variants.py": 160,
+    # 2026-12: the four phases _try_payload ran inline -- the marker-form plain
+    # probes with their two response-driven retries, the transform ladder, the
+    # concat-stamp retry and the time-based OOB fallback -- moved here as
+    # stages over one PayloadTryState, each keeping its own entry condition and
+    # its own "a finding was recorded" return.  Measured: 245.
+    "scanner_payload_try.py": 275,
     "findings.py": 450,
     "async_scanner.py": 1600,
     "async_scanner_layers.py": 2350,

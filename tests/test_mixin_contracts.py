@@ -45,6 +45,7 @@ HIERARCHIES = {
         ("scanner_crawl.py", "CrawlMixin"),
         ("scanner_shapes.py", "ShapesMixin"),
         ("scanner_param_scan.py", "ParamScanMixin"),
+        ("scanner_payload_try.py", "PayloadTryMixin"),
     ),
     "AsyncScanner (async)": (
         ("async_scanner.py", "AsyncScanner"),

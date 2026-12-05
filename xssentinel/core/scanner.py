@@ -88,6 +88,7 @@ from .scanner_stored_auto import StoredAutoMixin  # noqa: E402
 from .scanner_layers import AdvancedLayerMixin  # noqa: E402
 from .scanner_crawl import CrawlMixin  # noqa: E402
 from .scanner_param_scan import ParamScanMixin, ParamScanState  # noqa: E402
+from .scanner_payload_try import PayloadTryMixin, PayloadTryState  # noqa: E402
 from .scanner_shapes import ShapesMixin  # noqa: E402
 from .stealth import marker as _stem_marker  # noqa: E402
 
@@ -129,7 +130,7 @@ def _set_json_leaf(obj, path: str, value) -> None:
 
 class Scanner(ParamScanMixin, StoredBlindMixin, StoredAutoMixin,
               AdvancedLayerMixin,
-             CrawlMixin, ShapesMixin):
+             CrawlMixin, ShapesMixin, PayloadTryMixin):
     # Which engine produced these findings.  Until this existed the artifact
     # could not answer the question at all: `--async` with aiohttp missing
     # falls back to this class (cli_runner._run_async_scan returns None), and
@@ -1573,70 +1574,18 @@ class Scanner(ParamScanMixin, StoredBlindMixin, StoredAutoMixin,
                 plain_probes = [(primary_form, token, marked, [])]
             else:
                 plain_probes = []
-        _retry_done = False
-        for form, eff, probe_payload, chain in plain_probes:
-            probe = self._set_param(params, data, param, probe_payload, is_body)
-            try:
-                presp = req.request(method, url, params=probe["params"],
-                                    data=probe["data"])
-                self._bump()
-            except (BudgetExhausted, CircuitOpen):
-                raise
-            except Exception:
-                continue
-            text = presp.text or ""
-            v = verifier.verify_semantic(
-                text, eff,
-                response_headers=dict(getattr(presp, "headers", {}) or {}))
-            if v["confirmed"] and verifier.payload_survived(
-                    text, probe_payload):
-                self._record(req, url, method, param, is_body, "reflected",
-                             context, probe_payload, chain, v, presp, eff)
-                return True
-            # Phase 363: two response-driven retries.  Each costs ONE probe
-            # and fires only on the symptom it exists for, so healthy pages
-            # (and the 194-case matrix) pay exactly what they paid before.
-            retry = None
-            if (not _retry_done and form != "numeric"
-                    and probe_payload[:14] in text
-                    and not verifier.payload_survived(text, probe_payload)):
-                # (a) truncated reflection: the value starts intact and is
-                # cut a few chars in, so the quoted marker (13 chars) never
-                # lands whole.  The numeric marker is 12 chars shorter and
-                # fits the observed 30-char windows (measured XSSMaze
-                # realworld/level3 + truncation/level4).
-                _m2, _e2, _f2 = verifier.stamp_form(probe_payload, token, "numeric")
-                if _m2 != probe_payload and _e2 in _m2:
-                    retry = (_m2, _e2, chain + ["marker:numeric"])
-            elif (not _retry_done and presp.status_code in (403, 406, 429)
-                    and len(probe_payload) <= 110):
-                # (b) request-facade WAF: the payload was refused because the
-                # inspection window saw it; re-send the same value behind a
-                # benign prefix that pushes it past the window (measured
-                # XSSMaze waf-facade/level2: 403 below ~100 bytes, 200 above).
-                retry = ("a" * 100 + probe_payload, eff, chain + ["pad:100"])
-            if retry is not None:
-                _retry_done = True
-                rp_payload, rp_eff, rp_chain = retry
-                rprobe = self._set_param(params, data, param, rp_payload, is_body)
-                try:
-                    rresp = req.request(method, url, params=rprobe["params"],
-                                        data=rprobe["data"])
-                    self._bump()
-                except (BudgetExhausted, CircuitOpen):
-                    raise
-                except Exception:
-                    rresp = None
-                if rresp is not None:
-                    rt = rresp.text or ""
-                    rv = verifier.verify_semantic(
-                        rt, rp_eff,
-                        response_headers=dict(getattr(rresp, "headers", {}) or {}))
-                    if rv["confirmed"] and verifier.payload_survived(rt, rp_payload):
-                        self._record(req, url, method, param, is_body,
-                                     "reflected", context, rp_payload,
-                                     rp_chain, rv, rresp, rp_eff)
-                        return True
+
+        # The four phases below used to sit inline in this method.  Each one
+        # owns its own entry condition and its own "recorded" return, so they
+        # are stages over one state object: see scanner_payload_try.py.
+        st = PayloadTryState(req=req, url=url, method=method, params=params,
+                             data=data, param=param, is_body=is_body,
+                             context=context, token=token, marked=marked,
+                             plain_probes=plain_probes)
+
+        # Stage 1: the marker-form plain probes and their two retries.
+        if self._tp_plain_probes(st):
+            return True
 
         # Build the variant list: four sources (static transforms, context
         # mutations, multi-encoding chains, WAF bypass chains) plus the Phase 31
@@ -1647,115 +1596,16 @@ class Scanner(ParamScanMixin, StoredBlindMixin, StoredAutoMixin,
             marked, token, context, waf_name or self.waf_name,
             effective_max_transforms, transform_priority, self.verbose)
 
-        # Try each variant.
-        for tset, variant in variants:
-            # Phase 157: skip a variant whose token the transform chain
-            # destroyed.  ``verify_semantic`` matches the token with a plain
-            # ``str.find``, so such a variant can never be confirmed -- it is
-            # a request that can only ever return "not confirmed".
-            #
-            # Measured statically over the whole corpus (12 transform sets x
-            # 1074 payloads): 7218 of 12888 variants (56%) are dead this way
-            # (dom_clobber is worst: 11% survive).  Same bug family as
-            # Phase 156 in scan_stored.  Verdict-neutral by construction: a
-            # variant that cannot confirm can neither create an FN nor an FP.
-            if token not in variant:
-                continue
-            probe = self._set_param(params, data, param, variant, is_body)
-            try:
-                resp = req.request(method, url, params=probe["params"],
-                                   data=probe["data"])
-                self._bump()
-            except Exception:
-                continue
-            w = wafmod.detect(resp)
-            if w["waf"]:
-                with self._lock:
-                    if not self.waf_name:
-                        self.waf_name = w["waf"]
-            if w["blocked"] and w["reason"]:
-                continue  # blocked; try next transform
-            v = verifier.verify_semantic(resp.text, token,
-                                         response_headers=dict(resp.headers))
-            if v["confirmed"]:
-                # Phase 165: the token survived -- but did the PAYLOAD?  A
-                # filter that rewrites the dangerous part while leaving the
-                # token byte-identical (alert( -> blocked(, or stripping a
-                # `data:text/html,` prefix) passes verify_semantic and proves
-                # nothing: the shipped PoC then cannot reproduce, and a human
-                # replaying it sees the neutered result.  Keep looking for a
-                # variant that does survive instead of reporting one that does
-                # not.  Measured on benchmark neg-filter-03/05.
-                if not verifier.payload_survived(resp.text, variant):
-                    continue
-                self._record(req, url, method, param, is_body, "reflected",
-                             context, variant, tset, v, resp, token)
-                return True
-        # Phase 166: nothing confirmed with the plain stamp.  A keyword filter
-        # rewrites a LITERAL callable while letting the concatenated form
-        # through, so the payloads that survive are exactly the ones the old
-        # marker could not carry -- the target was structurally unprovable
-        # (measured: benchmark filter_keywords rewrites
-        # alert|prompt|confirm|eval|function|setTimeout|setInterval|fetch|
-        # XMLHttpRequest followed by "(" AND strips <script> and on*= tags).
-        # Retry with the concat stamp.  Bounded to two requests and only
-        # reached when everything above failed, so a target that confirms
-        # normally pays nothing.
-        concat_marked = verifier.mark(payload, token, style="concat")
-        if concat_marked != marked:
-            retry: list[tuple[list[str], str]] = [([], concat_marked)]
-            for tset, _v in variants[:1]:
-                v2 = concat_marked
-                for t in tset:
-                    v2 = transform.apply(t, v2)
-                retry.append((list(tset) + ["concat_stamp"], v2))
-            for tset, variant in retry:
-                if token not in variant:
-                    continue
-                probe = self._set_param(params, data, param, variant, is_body)
-                try:
-                    resp = req.request(method, url, params=probe["params"],
-                                       data=probe["data"])
-                    self._bump()
-                except Exception:
-                    continue
-                v = verifier.verify_semantic(
-                    resp.text, token, response_headers=dict(resp.headers))
-                if v["confirmed"] and verifier.payload_survived(resp.text,
-                                                                variant):
-                    self._record(req, url, method, param, is_body,
-                                 "reflected", context, variant, tset, v, resp,
-                                 token)
-                    return True
-        # Phase 22-3: time-based fallback.  When the marker IS reflected
-        # (we got here past the early return) but none of the standard
-        # payloads confirmed execution, the target may have a strict CSP
-        # that blocks alert().  Try resource-fetch payloads that trigger
-        # an OOB callback -- if the browser fetches the callback resource,
-        # we know the payload was parsed as HTML despite CSP.
-        if self.oob and self._advanced_layers:
-            try:
-                from . import time_xss as tx_mod
-                tx_mod.scan_time_based(
-                    self, req, url, method, params, data, param, is_body)
-                # Phase 176u: record AFTER the layer has actually run.  The
-                # touch_layer used to sit before the call, so a failure on
-                # entry -- a bad import, a renamed symbol -- still printed
-                # "L7_time_based: ran" in the client's coverage matrix while
-                # the CSP fallback had done nothing at all.  Same lie, same
-                # fix as L6_dom_dynamic (scanner_layers.py:93-105), which is
-                # the pattern copied here including the failed-status row.
-                self.coverage.touch_layer(
-                    url, "L7_time_based", method,
-                    detail=f"fallback for param '{param}' (CSP may block alert)")
-            except Exception as e:
-                self.coverage.record_layer(url, "L7_time_based", method,
-                                           status="failed",
-                                           detail=f"{type(e).__name__}: "
-                                                  f"{str(e)[:140]}")
-                _log.warning("L7_time_based failed for %s (%s: %s); the CSP "
-                             "fallback did not run on this parameter", url,
-                             type(e).__name__, e)
+        # Stage 2: the transform ladder.
+        if self._tp_variant_ladder(st, variants):
+            return True
+
+        # Stage 3: the concat stamp (keyword filters on literal callables).
+        if self._tp_concat_retry(st, variants, payload):
+            return True
+
+        # Stage 4: the time-based fallback (CSP blocks alert()).
+        self._tp_time_based(st)
         return False
 
     # -- L4 stored XSS -----------------------------------------------------
