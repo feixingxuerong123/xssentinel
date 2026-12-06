@@ -143,7 +143,18 @@ _SUBCOMMANDS = {
     "serve": ("--serve",),
     "selftest": ("--self-test",),
     "mcp": ("--mcp",),
+    # Phase 422: the Electron audit's input is a local application package,
+    # not a URL, so it cannot be a flag on `scan` -- there is no target to
+    # send requests to and no response to parse.  A fifth program mode.
+    "audit-app": ("--audit-app",),
 }
+
+#: Modes whose selecting flag takes a VALUE.  ``serve``/``selftest``/``mcp``
+#: use ``store_true`` so a following ``--help`` is never mistaken for a
+#: value; ``audit-app`` takes a path, so ``_split_subcommand`` has to
+#: special-case it or ``audit-app --help`` parses as ``--audit-app
+#: "--help"`` and errors instead of printing help.
+_VALUE_TAKING_MODES = {"audit-app"}
 
 #: Phase 344 (part B): what each mode's `--help` is allowed to show.
 #:
@@ -159,6 +170,9 @@ _MODE_VISIBLE = {
               "db_path", "webhook_urls", "verbose", "log_level"},
     "selftest": {"self_test", "verbose", "log_level"},
     "mcp": {"mcp", "verbose", "log_level"},
+    # Phase 422: the audit reads local files and makes no request, so the
+    # only flags worth advertising are the target and the two output knobs.
+    "audit-app": {"audit_app", "format", "output", "verbose", "log_level"},
 }
 
 _MODE_META = {
@@ -213,6 +227,25 @@ _MODE_META = {
         "JSON-RPC over stdin/stdout, one message per line.  Targets arrive in\n"
         "tool calls, not argv, so target flags are meaningless here.\n"
         "Equivalent to: xssentinel --mcp\n",
+    ),
+    "audit-app": (
+        "Audit a desktop client's renderer configuration for XSS escalation "
+        "paths",
+        "Examples:\n"
+        "  xssentinel audit-app 'C:/Program Files/App/resources/app.asar'\n"
+        "  xssentinel audit-app ./unpacked-app -f json -o audit.json\n"
+        "\n"
+        "Takes an .asar archive or an unpacked resources/app directory and\n"
+        "reports the webPreferences flags that let a renderer reach Node.\n"
+        "Reads local files only: no request is made, nothing is executed.\n"
+        "\n"
+        "This is a CONFIGURATION audit, not a proven XSS.  A dangerous\n"
+        "webPreferences means the renderer can escalate; it does not prove\n"
+        "attacker-controlled bytes reach it.  Every finding is\n"
+        "evidence_class=static-config.\n"
+        "\n"
+        "Exit codes: 0 nothing found, 1 findings, 2 target unreadable.\n"
+        "Equivalent to: xssentinel --audit-app <path>\n",
     ),
 }
 
@@ -348,6 +381,16 @@ def _add_tgt_args(ap):
     g_tgt.add_argument("--self-test", action="store_true",
                        help="Start the local vuln server and run the full "
                             "self-test suite to validate every detection layer")
+    # Phase 422: the Electron client audit.  Takes a PATH, not a URL -- its
+    # input is a local application package, so it cannot ride on -u.
+    g_tgt.add_argument("--audit-app", dest="audit_app", default=None,
+                       metavar="PATH",
+                       help="Audit an Electron client's webPreferences for "
+                            "renderer-to-Node escalation paths. PATH is an "
+                            ".asar archive or an unpacked resources/app "
+                            "directory. Reads files only; makes no request "
+                            "and executes nothing. Equivalent to "
+                            "`xssentinel audit-app PATH`")
     g_tgt.add_argument("--fuzz-body", dest="fuzz_body", default=None,
                        help="Marker-injection mode: body template "
                             "containing the marker token (inline text or "
@@ -1338,13 +1381,25 @@ def _split_subcommand(argv):
 
     A first argument that is not a known mode is left alone -- that is how
     `xssentinel -u X` and `xssentinel --serve` keep working unchanged.
+
+    Phase 422: a mode whose flag takes a VALUE must not have a following
+    help token swallowed as that value.  `audit-app --help` used to parse
+    as `--audit-app "--help"` and die with "expected one argument" instead
+    of printing the mode's help.  When the mode's flag is value-taking and
+    the next token is a help request, the mode name is dropped so argparse
+    sees a bare `--help` and `build_parser` still receives the mode.
     """
     if not argv:
         return "scan", argv
     extra = _SUBCOMMANDS.get(argv[0])
     if extra is None:
         return "scan", argv
-    return argv[0], [*extra, *argv[1:]]
+    mode = argv[0]
+    rest = argv[1:]
+    if (extra and rest and rest[0] in ("-h", "--help")
+            and mode in _VALUE_TAKING_MODES):
+        return mode, rest
+    return mode, [*extra, *rest]
 
 
 def _note_env_proxy(urls: list, args) -> None:
@@ -1440,6 +1495,13 @@ def _dispatch_cli_modes(args):
     # --self-test: run the built-in self-test suite and exit.
     if args.self_test:
         return _run_self_test()
+
+    # Phase 422: --audit-app audits a local application package.  Sits with
+    # the other no-target modes: it needs no URL, so it must be handled
+    # before target parsing tries to make sense of argv.
+    if getattr(args, "audit_app", None):
+        from .cli_audit_app import run_audit_app
+        return run_audit_app(args)
 
     # Phase 176: LLM pool diagnostics -- no scan, no target needed.
     if getattr(args, "ai_check", False):

@@ -25,8 +25,8 @@ import argparse
 
 import pytest
 
-from xssentinel.__main__ import (_MODE_VISIBLE, _SUBCOMMANDS, _split_subcommand,
-                                 build_parser)
+from xssentinel.__main__ import (_MODE_META, _MODE_VISIBLE, _SUBCOMMANDS,
+                                 _split_subcommand, build_parser)
 
 
 # ---------------------------------------------------------------------------
@@ -61,10 +61,36 @@ def test_empty_argv_is_scan():
 
 
 def test_every_subcommand_has_a_mapping():
-    """A name in the table with no flag would silently become a scan."""
+    """A name in the table with no flag would silently become a scan.
+
+    Phase 422 added ``audit-app`` (a fifth program mode, whose input is a
+    local application package rather than a URL).  The set is written out
+    rather than derived from the table on purpose: deriving it would make
+    this assertion vacuous, and the point is to notice when a mode appears
+    or disappears without the per-mode help/visible/meta entries being
+    updated alongside it.
+    """
     for name, extra in _SUBCOMMANDS.items():
         assert isinstance(extra, tuple), name
-    assert set(_SUBCOMMANDS) == {"scan", "serve", "selftest", "mcp"}
+    assert set(_SUBCOMMANDS) == {"scan", "serve", "selftest", "mcp",
+                                 "audit-app"}
+
+
+def test_every_non_scan_mode_has_help_and_visibility_entries():
+    """A mode missing from _MODE_VISIBLE/_MODE_META falls back to scan's.
+
+    ``_MODE_META.get(mode, _MODE_META["scan"])`` means a new mode with no
+    entry silently advertises the scanner's 650-line help, and
+    ``_MODE_VISIBLE.get(mode)`` returning None means nothing is hidden.
+    Both fail quietly, so they are pinned here.
+    """
+    for name in _SUBCOMMANDS:
+        if name == "scan":
+            continue
+        assert name in _MODE_META, f"{name} has no help metadata"
+        assert name in _MODE_VISIBLE, f"{name} has no visible-flag set"
+        description, epilog = _MODE_META[name]
+        assert description and epilog, name
 
 
 def test_scan_accepts_everything_it_used_to():
