@@ -110,9 +110,17 @@ def _failed_rows(tree, layer_id):
 # the old file this guard would have asserted "the layer stopped reporting
 # itself" (correctly red rather than quietly vacuous), which is exactly why the
 # paths are pinned here instead of globbed.
+#
+# 2026-12-06 (Phase 421+, scanner Mixin split): the SAME thing happened a
+# second time.  `_try_payload`'s four probe phases moved to
+# scanner_payload_try.py, and the time-based OOB fallback -- together with its
+# Phase 176u `touch_layer` AFTER the call and its `record_layer(failed)` row --
+# moved with them.  The recording itself is unchanged and still correct; only
+# the file it lives in changed, so the pinned path follows it.
 SITES = [
     ("xssentinel/core/scanner_layers.py", "L6_dom_dynamic", "analyze"),
-    ("xssentinel/core/scanner.py", "L7_time_based", "scan_time_based"),
+    ("xssentinel/core/scanner_payload_try.py", "L7_time_based",
+     "scan_time_based"),
     ("xssentinel/core/async_scanner_layers.py", "L8_request",
      "run_request_layers"),
 ]
