@@ -98,6 +98,18 @@ COVERAGE = {
     "L9_upload_filename": (["upload_echo"], "added in Phase 110"),
     "L9_js_miner": (["crawl_js_vuln"], "added in Phase 120 (behavioural)"),
     "L9_form_miner": (["crawl_form_vuln"], "added in Phase 120 (behavioural)"),
+    # Phase 422.  None, not a mode list: this layer's input is a local
+    # application package (an .asar or an unpacked resources/app), and no
+    # manifest case can reach it -- every case in this manifest drives an
+    # HTTP endpoint.  Claiming a mode here would make the matrix report the
+    # layer as benchmark-covered when nothing in the benchmark can exercise
+    # it.  It is covered by tests/test_phase422_electron_audit.py against
+    # synthetic packages plus real applications on the build host, which is
+    # a different (and honestly labelled) kind of coverage.
+    "L10_electron_audit": (None, "Phase 422: input is a local app package, "
+                                 "not an HTTP endpoint; no manifest mode "
+                                 "can exercise it (see "
+                                 "tests/test_phase422_electron_audit.py)"),
 }
 
 

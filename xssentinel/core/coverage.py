@@ -110,6 +110,11 @@ LAYERS: list[tuple[str, str, str]] = [
     ("L1_srcdoc_entity",      "Entity-spelled handler in srcdoc", "L1"),
     ("L1_js_callback",        "JavaScript-response callback",     "L1"),
     ("L1_param_name",         "Parameter-name injection",         "L1"),
+    # Phase 422: the first layer whose input is a local application
+    # package rather than an HTTP response -- an Electron client audit.
+    # "L10" is a new phase tag because none of L1..L9 describes "the
+    # target is a shipped desktop binary, not a web endpoint".
+    ("L10_electron_audit",    "Electron client webPreferences audit", "L10"),
 ]
 
 LAYER_IDS = {lid for lid, _, _ in LAYERS}
