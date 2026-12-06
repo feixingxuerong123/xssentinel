@@ -172,7 +172,9 @@ _MODE_VISIBLE = {
     "mcp": {"mcp", "verbose", "log_level"},
     # Phase 422: the audit reads local files and makes no request, so the
     # only flags worth advertising are the target and the two output knobs.
-    "audit-app": {"audit_app", "format", "output", "verbose", "log_level"},
+    # Phase 423 adds --reachability to the same mode.
+    "audit-app": {"audit_app", "reachability", "format", "output",
+                  "verbose", "log_level"},
 }
 
 _MODE_META = {
@@ -391,6 +393,16 @@ def _add_tgt_args(ap):
                             "directory. Reads files only; makes no request "
                             "and executes nothing. Equivalent to "
                             "`xssentinel audit-app PATH`")
+    # Phase 423: correlate entry points with the dangerous renderers above.
+    # A second section, not a replacement -- see cli_audit_app.
+    g_tgt.add_argument("--reachability", action="store_true",
+                       help="With --audit-app: also report externally "
+                            "reachable entry points (deep link / open-url / "
+                            "second-instance) that correlate with a "
+                            "dangerous renderer. Findings are "
+                            "evidence_class=entrypoint-correlated: the "
+                            "path is architecturally present, NOT proven "
+                            "exploitable")
     g_tgt.add_argument("--fuzz-body", dest="fuzz_body", default=None,
                        help="Marker-injection mode: body template "
                             "containing the marker token (inline text or "

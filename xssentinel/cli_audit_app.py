@@ -47,6 +47,69 @@ EXIT_UNREADABLE = 2
 #: audit for a proven exploit.
 EVIDENCE_CLASS = "static-config"
 
+#: Phase 423's tier.  Kept as its own constant rather than reused: a
+#: correlated entry point is a stronger claim than a bare dangerous flag
+#: and a weaker one than an observed execution, and collapsing the three
+#: into one field would erase exactly the distinction a reader needs.
+REACHABILITY_EVIDENCE = "entrypoint-correlated"
+
+
+def _reach_row(finding) -> dict:
+    """One JSON row for a correlated escalation path."""
+    return {
+        "type": "electron_entrypoint_correlation",
+        "tier": finding.tier,
+        "severity": finding.severity,
+        "confidence": "medium",
+        "evidence_class": REACHABILITY_EVIDENCE,
+        "entry_file": finding.entry_file,
+        "entry_ids": finding.entry_ids,
+        "flag_file": finding.flag_file,
+        "flags": finding.flags,
+        "claim": finding.claim,
+        "entries": [{"id": e.id, "origin": e.origin, "file": e.file,
+                     "line": e.line, "snippet": e.snippet}
+                    for e in finding.entries[:8]],
+    }
+
+
+def format_reachability(reach, findings: list) -> str:
+    """Human output for the correlation section.
+
+    Says plainly what was NOT proven.  A reader who sees an entry point
+    and a dangerous flag in one file will otherwise assume the tool
+    traced the path between them, and it did not.
+    """
+    lines = ["[*] entry-point correlation (Phase 423)"]
+    lines.append(f"[*] {len(reach.entries)} entry-point reference(s), "
+                 f"{len(reach.external_entries)} externally reachable")
+
+    if not findings:
+        lines.append("[+] no externally reachable entry point correlates "
+                     "with a dangerous renderer")
+        lines.append(f"[*] evidence class: {REACHABILITY_EVIDENCE}")
+        return "\n".join(lines)
+
+    for finding in findings:
+        lines.append(f"[+] {finding.tier} / {finding.severity}")
+        lines.append(f"    entry: {finding.entry_file} "
+                     f"[{', '.join(finding.entry_ids)}]")
+        lines.append(f"    flags: {finding.flag_file} "
+                     f"{finding.flags}")
+        lines.append(f"    claim: {finding.claim}")
+        for entry in finding.entries[:3]:
+            lines.append(f"      L{entry.line} [{entry.id}] "
+                         f"{entry.snippet[:88]}")
+
+    lines.append("")
+    lines.append(f"[*] {len(findings)} correlated path(s)")
+    lines.append(f"[*] evidence class: {REACHABILITY_EVIDENCE} -- the "
+                 "entry point and the dangerous renderer were found in the "
+                 "same analysis; whether bytes flow from one to the other "
+                 "is NOT established (the deep-link handler is injected at "
+                 "runtime, so no static reader can follow it)")
+    return "\n".join(lines)
+
 
 def _finding_from_hits(file: str, hits: list, severity: str,
                        rationale: str) -> dict:
@@ -163,7 +226,15 @@ def _sev_summary(findings: list) -> str:
 
 
 def run_audit_app(args) -> int:
-    """``xssentinel audit-app <path>`` -- audit one application package."""
+    """``xssentinel audit-app <path>`` -- audit one application package.
+
+    ``--reachability`` adds Phase 423's entry-point correlation as a
+    SECOND section.  It does not replace the webPreferences findings:
+    "this renderer can escalate" and "an entry point exists that might
+    feed it" are different claims with different evidence classes, and
+    merging them would lose the distinction the project already drew for
+    DOM reachability (Phase 265).
+    """
     from .core.electron_audit import audit_package
 
     target = getattr(args, "audit_app", None)
@@ -186,7 +257,16 @@ def run_audit_app(args) -> int:
         return EXIT_UNREADABLE
 
     findings = build_findings(audit)
+
+    reach = None
+    reach_findings = []
+    if getattr(args, "reachability", False):
+        from .core import electron_reachability as er
+        reach = er.correlate(target)
+        reach_findings = er.build_findings(reach)
+
     fmt = getattr(args, "format", None) or "text"
+    out_path = getattr(args, "output", None)
 
     if fmt == "json":
         payload = {
@@ -199,7 +279,14 @@ def run_audit_app(args) -> int:
             "findings": findings,
             "finding_count": len(findings),
         }
-        out_path = getattr(args, "output", None)
+        if reach is not None:
+            payload["reachability"] = {
+                "evidence_class": REACHABILITY_EVIDENCE,
+                "entries_found": len(reach.entries),
+                "external_entries": len(reach.external_entries),
+                "findings": [_reach_row(f) for f in reach_findings],
+                "finding_count": len(reach_findings),
+            }
         text = json.dumps(payload, ensure_ascii=False, indent=2)
         if out_path:
             try:
@@ -212,12 +299,14 @@ def run_audit_app(args) -> int:
         else:
             print(text)
     else:
-        print(format_human(target, audit, findings))
-        out_path = getattr(args, "output", None)
+        body = format_human(target, audit, findings)
+        if reach is not None:
+            body += "\n\n" + format_reachability(reach, reach_findings)
+        print(body)
         if out_path:
             try:
                 with open(out_path, "w", encoding="utf-8") as fh:
-                    fh.write(format_human(target, audit, findings))
+                    fh.write(body)
                 print(f"[+] report written: {out_path}", file=human())
             except OSError as exc:
                 _log.error("cannot write %s: %s", out_path, exc)

@@ -42,6 +42,26 @@ EVIDENCE_BROWSER_EXECUTED = "browser-executed"
 # still show.  See dom_dynamic_finding().
 DOM_DELIVERY_TYPE = "dom_sink_reachability"
 
+# Phase 423: the Electron client audit's second tier.  `static-config`
+# (Phase 422) says "this renderer can escalate"; this one says "AND this
+# application registers an entry point that feeds it".  It is deliberately
+# NOT `browser-executed`: the deep-link handler is injected at runtime
+# (`setHandler`), so no static reader can follow the bytes from the entry
+# to the sink, and claiming execution would be a guess dressed as a
+# verdict.
+#
+# Same shape as DOM_DELIVERY_TYPE above, and the same reasoning: a
+# reachability hint is its own class, not a high finding with the
+# confidence turned down.
+EVIDENCE_ENTRYPOINT_CORRELATED = "entrypoint-correlated"
+
+# Phase 422: the Electron audit's first tier -- a dangerous webPreferences
+# flag was found, with nothing said about whether untrusted bytes can get
+# there.  Distinct from `browser-unavailable`, which means "no browser
+# looked at a web page"; here there is no page at all, the input is a
+# local application package.
+EVIDENCE_STATIC_CONFIG = "static-config"
+
 # What a captured secret is replaced with in a finding, a PoC and a stored job.
 REDACTED = "<redacted-credential>"
 

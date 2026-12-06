@@ -68,7 +68,14 @@ BUDGETS = {
     # stages over one PayloadTryState, each keeping its own entry condition and
     # its own "a finding was recorded" return.  Measured: 245.
     "scanner_payload_try.py": 275,
-    "findings.py": 450,
+    # Phase 423: 450 -> 505.  Two evidence-class constants plus the
+    # reasoning that keeps them honest -- EVIDENCE_ENTRYPOINT_CORRELATED
+    # and EVIDENCE_STATIC_CONFIG.  This is contract, not growth: the
+    # evidence vocabulary is the thing that stops the Electron layers
+    # from claiming execution they cannot prove, so it belongs beside the
+    # four browser-* tiers rather than in a second module.  Measured 457,
+    # ceiling is measured + ~10% per the table convention.
+    "findings.py": 505,
     "async_scanner.py": 1600,
     "async_scanner_layers.py": 2350,
     "async_scanner_crawl.py": 650,
